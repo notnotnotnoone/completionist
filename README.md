@@ -4,7 +4,7 @@ System-wide, VS Code–style English autocomplete for Windows. A word dropdown a
 
 It's built as a **Text Services Framework (TSF) text service**, the same mechanism IMEs use. That way the caret position, surrounding text, key handling and text insertion all come from Windows itself instead of keyboard hooks and screen guessing.
 
-The full spec is in [issue #1 (PRD)](https://github.com/notnotnotnoone/typer/issues/1).
+The full spec is in [issue #1 (PRD)](https://github.com/notnotnotnoone/completionist/issues/1).
 
 **Roadmap:** open [docs/roadmap/index.html](docs/roadmap/index.html) (the highway map) or [docs/roadmap/tasks.html](docs/roadmap/tasks.html) (the task board) in a browser. Both read [docs/roadmap/roadmap.js](docs/roadmap/roadmap.js), which agents keep current (see [CLAUDE.md](CLAUDE.md)). Project context and the color scheme are in [CONTEXT.md](CONTEXT.md).
 

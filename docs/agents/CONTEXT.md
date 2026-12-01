@@ -230,6 +230,6 @@ From the working agreements in `CLAUDE.md`:
 | `scripts/` | `check_roadmap.py`, `map_layout.test.mjs`, `install.ps1`, `uninstall.ps1` |
 | `README.md` | Install and use |
 | `CLAUDE.md` | How agents work on this repo |
-| `CONTEXT.md` | This file |
+| `docs/agents/CONTEXT.md` | This file |
 | `%LOCALAPPDATA%\Completionist\` | Engine and DLL data and logs |
 | `%APPDATA%\Completionist\config.toml` | User config |

@@ -1,4 +1,4 @@
-// Evergreen roles mirrored from CONTEXT.md and docs/roadmap/theme.css.
+// Evergreen roles mirrored from docs/agents/CONTEXT.md and docs/roadmap/theme.css.
 #pragma once
 
 #include <cstdint>

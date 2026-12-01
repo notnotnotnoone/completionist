@@ -1,6 +1,6 @@
 # Completionist: agent guide
 
-System-wide, VS Code-style English autocomplete for Windows. A C++ TSF text service (`tip/`) runs inside every app and talks to a Python engine (`engine/`) over the named pipe `\\.\pipe\completionist-engine` using length-prefixed JSON. The spec is the PRD in [issue #1](https://github.com/notnotnotnoone/typer/issues/1).
+System-wide, VS Code-style English autocomplete for Windows. A C++ TSF text service (`tip/`) runs inside every app and talks to a Python engine (`engine/`) over the named pipe `\\.\pipe\completionist-engine` using length-prefixed JSON. The spec is the PRD in [issue #1](https://github.com/notnotnotnoone/completionist/issues/1).
 
 ## The roadmap: keep it current (required)
 
@@ -85,7 +85,7 @@ The current design and implementation plan are `docs/superpowers/specs/2026-10-0
 | `tip/spike/` | M0 throwaway TSF spike: `build.cmd`, `register.ps1`, findings in `README.md` |
 | `tip/` | The real TSF DLL (M1, adapted from Microsoft's SampleIME) |
 | `docs/roadmap/` | Roadmap data (`roadmap.js`), the highway map (`index.html`, `map-layout.js`, `map.js`, `page.js`), the task board (`tasks.html`), shared `theme.css` and `common.js` |
-| `CONTEXT.md` | What the product is, its architecture, glossary, the official Evergreen color scheme and typography |
+| `docs/agents/CONTEXT.md` | What the product is, its architecture, glossary, the official Evergreen color scheme and typography |
 | `scripts/` | `roadmap.py` (agent brief and roadmap edit commands, tests in `test_roadmap_cli.py`), `check_roadmap.py`; `install.ps1` / `uninstall.ps1` (user-run: UAC, keyboard, logon task) |
 
 - **C++ builds** use the VS 2022 Build Tools from the command line: `vcvars64.bat`, then `cl`, with the static CRT (`/MT`), x64 only. See `tip/spike/build.cmd` for the pattern.
@@ -112,7 +112,7 @@ The current design and implementation plan are `docs/superpowers/specs/2026-10-0
 - **Never ask for API keys in chat.**
   - The key lives in `api_key` under `[phrase]` in the user's `config.toml` (`%APPDATA%\Completionist`), typed there by the user, either in the file or in the viewer's settings page. The page only writes it: it is never sent back to the page, never in the repo, never logged, and never printed in errors or settings.
   - Don't read the config file to look at the key.
-- **Colors and type:** use the Evergreen tokens and fonts in CONTEXT.md. Don't add colors without validating them as it describes.
+- **Colors and type:** use the Evergreen tokens and fonts in docs/agents/CONTEXT.md. Don't add colors without validating them as it describes.
 - **Don't change Windows system settings yourself.** Give the user the command:
   - enabling or removing the keyboard (`Set-WinUserLanguageList`)
   - registry changes outside `regsvr32`
