@@ -140,9 +140,15 @@ bool SurfaceWindows::create(HINSTANCE instance, ID3D11Device* device) {
     dockPanel.window = CreateWindowExW(dockEx, wc.lpszClassName, L"Completionist information dock", style,
                                       0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
     if (!menuPanel.window || !dockPanel.window) { destroy(); return false; }
-    const bool menuExcluded=SetWindowDisplayAffinity(menuPanel.window,WDA_EXCLUDEFROMCAPTURE)!=FALSE;
-    const bool dockExcluded=SetWindowDisplayAffinity(dockPanel.window,WDA_EXCLUDEFROMCAPTURE)!=FALSE;
-    captureExcluded_=CaptureExcluded(menuExcluded,dockExcluded);
+    // Capturable by design: WDA_EXCLUDEFROMCAPTURE hid the popup from screen
+    // recorders, screenshots, and demo capture, which made every demo fail.
+    // Privacy stays covered by silent-field logic (password, URL, code, and
+    // terminal fields never show a popup), so exclusion bought nothing here.
+    // Note: the glass material gates on exclusion (see live_policy.h), so the
+    // renderer presents opaque until glass learns to sample without it.
+    SetWindowDisplayAffinity(menuPanel.window,WDA_NONE);
+    SetWindowDisplayAffinity(dockPanel.window,WDA_NONE);
+    captureExcluded_=false;
     if (!makePanel(device, d2dDevice.Get(), composition.Get(), menuPanel.window, menuPanel) ||
         !makePanel(device, d2dDevice.Get(), composition.Get(), dockPanel.window, dockPanel) ||
         FAILED(composition->Commit())) { destroy(); return false; }

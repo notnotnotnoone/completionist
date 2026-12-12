@@ -35,6 +35,10 @@ namespace {
 using Microsoft::WRL::ComPtr;
 constexpr UINT kRenderMessage = WM_APP + 91;
 constexpr UINT kAnimationTimer = 0xC051;
+// Glass tint alpha: lower = more see-through. Tuned so the blurred desktop
+// stays visible through the panel without losing text contrast.
+constexpr float kGlassTintAlphaDark = .22f;
+constexpr float kGlassTintAlphaLight = .14f;
 
 struct Request {
     std::atomic<bool> cancelled{false};
@@ -283,7 +287,7 @@ private:
         const auto& dockColors=dockDark_ ? palette::kDark : palette::kLight;
         auto tint=[](const palette::Theme& colors,bool dark,float values[4]) {
             values[0]=colors.surface.r/255.0f; values[1]=colors.surface.g/255.0f; values[2]=colors.surface.b/255.0f;
-            values[3]=dark ? .35f : .24f;
+            values[3]=dark ? kGlassTintAlphaDark : kGlassTintAlphaLight;
         };
         float menuTint[4]{},dockTint[4]{}; tint(menuColors,menuDark_,menuTint); tint(dockColors,dockDark_,dockTint);
         POINT cursor{};
