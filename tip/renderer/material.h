@@ -8,6 +8,9 @@
 
 namespace renderer {
 using Microsoft::WRL::ComPtr;
+// Glass tint alpha shared by live rendering and still capture. Lower = more see-through.
+inline constexpr float kGlassTintAlphaDark = .22f;
+inline constexpr float kGlassTintAlphaLight = .14f;
 struct BlurMaterial {
     ComPtr<ID3D11VertexShader> vertex;
     ComPtr<ID3D11PixelShader> horizontal;

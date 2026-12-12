@@ -4,4 +4,5 @@
 namespace renderer {
 int runProductionService(const std::wstring& screenshotDirectory = {});
 int runMaterialReview(const std::wstring& screenshotDirectory);
+int runStillCapture(const std::wstring& directory);
 }
