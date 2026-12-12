@@ -13,8 +13,8 @@
       <circle cx="28" cy="22" r="7" fill="#079461"/>
       <text x="46" y="29" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">C++ DLL + Python engine</text>
       <rect x="350" y="0" width="220" height="44" rx="22" fill="#141C18" stroke="#34423A" stroke-width="2"/>
-      <circle cx="28" cy="22" r="7" fill="#7553BD"/>
-      <text x="46" y="29" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">TSF, not hooks</text>
+      <circle cx="378" cy="22" r="7" fill="#7553BD"/>
+      <text x="396" y="29" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">TSF, not hooks</text>
     </g>
   </g>
   <g id="project-proof" transform="translate(740 52)">
