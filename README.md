@@ -34,7 +34,8 @@ code. Run headlessly over a synthetic backdrop, so only the wallpaper is
 fake:
 
 <p align="center">
-  <img src="./assets/readme/proof/stills/popup-glass-light.png" width="60%" alt="Completionist suggestion list showing know, knowledge, known with the phrase where the meeting is, rendered by the production glass pipeline">
+  <img src="./assets/readme/proof/stills/popup-glass-light.png" width="49%" alt="Completionist suggestion list, light theme: know, knowledge, known with the phrase where the meeting is, rendered by the production glass pipeline">
+  <img src="./assets/readme/proof/stills/popup-glass-dark.png" width="49%" alt="Completionist suggestion list, dark theme: know, knowledge, known with the phrase where the meeting is, rendered by the production glass pipeline">
 </p>
 
 No live recordings are committed yet. The placeholders below describe the four clips that will fill this section. Each clip runs about 20 seconds.
