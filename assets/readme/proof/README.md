@@ -1,11 +1,15 @@
-# Proof — GIF slots + pipeline-rendered stills
+# Proof: real pixels, no mockups
 
-`stills/` holds real output of the production glass pipeline, rendered headlessly:
-`CompletionistRenderer.exe --still-capture --capture-dir <dir>` produces
-`doc-light/dark.png` (procedural backdrops) and `glass-light/dark.png` (blur +
-lens + tint through the actual shaders). No window, no screen recorder, no
-typing needed. These prove the material. Live in-app captures replace them
-when available.
+`stills/popup-glass-light.png` and `stills/popup-glass-dark.png` show the
+actual suggestion list. Same words, layout engine, text renderer, blur, tint,
+and shaders as the shipping product, rendered headlessly
+(`CompletionistRenderer.exe --still-popup --capture-dir <dir>`) over a
+procedural backdrop. Only the wallpaper is synthetic.
+
+`stills/glass-light.png` and `stills/glass-dark.png` show the glass material
+alone (blur, lens, and tint, no text) from the same pipeline
+(`--still-capture`). `stills/doc-light.png` and `stills/doc-dark.png` are the
+backdrops they were shot over.
 
 GIF slots (live use, 20 sec each):
 

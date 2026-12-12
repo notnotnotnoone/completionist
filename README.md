@@ -29,7 +29,15 @@ The main feature is the word picker. Phrase continuation in grey text above the 
 
 ## Screenshots and recordings
 
-No recordings are committed yet. The placeholders below describe the four clips that will fill this section. Each clip runs about 20 seconds.
+The actual suggestion list, rendered by the shipping text layout and glass
+code. Run headlessly over a synthetic backdrop, so only the wallpaper is
+fake:
+
+<p align="center">
+  <img src="./assets/readme/proof/stills/popup-glass-light.png" width="60%" alt="Completionist suggestion list showing know, knowledge, known with the phrase where the meeting is, rendered by the production glass pipeline">
+</p>
+
+No live recordings are committed yet. The placeholders below describe the four clips that will fill this section. Each clip runs about 20 seconds.
 
 1. Notepad. Type `I'd like to kno`. The list opens with `know` on top. Press `Tab`. The word completes.
 2. Browser. Type in a page text field and the list opens. Move to the address bar and to a password field. Nothing opens there. That silence is intended behavior.
