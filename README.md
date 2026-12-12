@@ -27,12 +27,10 @@
 
 ## In Action
 
-Rendered by the shipping text layout and glass pipeline in both light and dark themes:
+Rendered by the shipping DirectWrite & glass pipeline in dark mode:
 
 <p align="center">
-  <img src="./assets/readme/proof/stills/popup-glass-light.png" width="48%" alt="Completionist suggestion list, light theme" />
-  &nbsp;
-  <img src="./assets/readme/proof/stills/popup-glass-dark.png" width="48%" alt="Completionist suggestion list, dark theme" />
+  <img src="./assets/readme/proof/stills/popup-glass-dark.png" width="460" alt="Completionist suggestion list in dark mode showing know, knowledge, and known with grey phrase continuation" />
 </p>
 
 ---

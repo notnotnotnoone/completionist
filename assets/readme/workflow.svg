@@ -1,51 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="448" viewBox="0 0 1200 448" role="img" aria-labelledby="title desc">
   <title id="title">How Completionist works</title>
   <desc id="desc">Three stages: Windows apps feed caret and context to the thin C++ DLL, the DLL talks JSON over a named pipe, the Python engine ranks words, learns habits, and optionally asks a cheap phrase model.</desc>
-  <rect width="1200" height="420" rx="26" fill="#0E1512"/>
-  <rect x="1.5" y="1.5" width="1197" height="417" rx="25" fill="none" stroke="#25302A" stroke-width="2"/>
-  <text x="64" y="62" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" letter-spacing="3" fill="#97A69D">HOW IT WORKS</text>
-  <text x="64" y="104" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="40" font-weight="800" fill="#E4EBE6">Thin DLL. Smart engine. One pipe.</text>
-  <g id="stages" transform="translate(64 140)">
+  <rect width="1200" height="448" rx="24" fill="#0E1512"/>
+  <rect x="1.5" y="1.5" width="1197" height="445" rx="23" fill="none" stroke="#25332C" stroke-width="2"/>
+  <text x="64" y="58" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="600" letter-spacing="3" fill="#7BC8A4">HOW IT WORKS</text>
+  <text x="64" y="102" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="38" font-weight="800" fill="#F0F5F2">Thin DLL. Smart engine. One pipe.</text>
+  <g id="stages" transform="translate(64 136)">
     <g id="stage-apps">
-      <rect width="320" height="216" rx="18" fill="#141C18" stroke="#34423A" stroke-width="2"/>
-      <circle cx="32" cy="34" r="7" fill="#079461"/>
-      <text x="50" y="41" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">1 · APPS</text>
-      <text x="24" y="84" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#E4EBE6">Notepad · Chrome</text>
-      <text x="24" y="114" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#E4EBE6">Discord · Teams</text>
-      <text x="24" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">caret + context</text>
-      <text x="24" y="180" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">via TSF only</text>
-      <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#FF8C7E">silent: password · URL</text>
-      <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#FF8C7E">code · terminal</text>
+      <rect width="320" height="260" rx="18" fill="#141E19" stroke="#2C3D34" stroke-width="2"/>
+      <circle cx="32" cy="34" r="6.5" fill="#079461"/>
+      <text x="50" y="40" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="600" fill="#97A69D">1 · APPS</text>
+      <text x="24" y="82" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#F0F5F2">Notepad · Chrome</text>
+      <text x="24" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#F0F5F2">Discord · Teams</text>
+      <text x="24" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#DCE6E0">caret + context</text>
+      <text x="24" y="178" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#97A69D">via Windows TSF only</text>
+      <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#FF8C7E">silent: password · URL</text>
+      <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#FF8C7E">code · terminal</text>
     </g>
-    <g id="arrow1" transform="translate(328 94)">
-      <rect width="28" height="10" y="9" fill="#34423A"/>
-      <path d="M26 0 L48 14 L26 28 Z" fill="#C0188D"/>
+    <g id="arrow1" transform="translate(328 116)">
+      <rect width="26" height="8" y="10" fill="#34423A"/>
+      <path d="M24 0 L46 14 L24 28 Z" fill="#C0188D"/>
     </g>
     <g id="stage-dll" transform="translate(376 0)">
-      <rect width="320" height="216" rx="18" fill="#141C18" stroke="#7553BD" stroke-width="3"/>
-      <circle cx="32" cy="34" r="7" fill="#7553BD"/>
-      <text x="50" y="41" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">2 · DLL (C++)</text>
-      <text x="24" y="84" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#E4EBE6">popup + keys</text>
-      <text x="24" y="114" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">Tab · Up/Down · Esc</text>
-      <text x="24" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">Ctrl+Right · Ctrl+Space</text>
-      <text x="24" y="180" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">worker-thread pipe</text>
-      <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">pipe: same user only</text>
-      <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">1 MB cap · JSON</text>
+      <rect width="320" height="260" rx="18" fill="#141E19" stroke="#7553BD" stroke-width="2.5"/>
+      <circle cx="32" cy="34" r="6.5" fill="#7553BD"/>
+      <text x="50" y="40" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="600" fill="#97A69D">2 · DLL (C++)</text>
+      <text x="24" y="82" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#F0F5F2">popup + key router</text>
+      <text x="24" y="114" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#DCE6E0">Tab · Up/Down · Esc</text>
+      <text x="24" y="142" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#DCE6E0">Ctrl+Right · Ctrl+Space</text>
+      <text x="24" y="178" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#97A69D">worker-thread pipe</text>
+      <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#DCE6E0">same-user ACL only</text>
+      <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#97A69D">1 MB cap · JSON</text>
     </g>
-    <g id="arrow2" transform="translate(704 94)">
-      <rect width="28" height="10" y="9" fill="#34423A"/>
-      <path d="M26 0 L48 14 L26 28 Z" fill="#C0188D"/>
+    <g id="arrow2" transform="translate(704 116)">
+      <rect width="26" height="8" y="10" fill="#34423A"/>
+      <path d="M24 0 L46 14 L24 28 Z" fill="#C0188D"/>
     </g>
     <g id="stage-engine" transform="translate(752 0)">
-      <rect width="300" height="216" rx="18" fill="#141C18" stroke="#34423A" stroke-width="2"/>
-      <circle cx="32" cy="34" r="7" fill="#C0188D"/>
-      <text x="50" y="41" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">3 · ENGINE</text>
-      <text x="24" y="84" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#E4EBE6">rank · learn</text>
-      <text x="24" y="114" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">wordfreq + WikiText</text>
-      <text x="24" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">habits after 3 uses</text>
-      <text x="24" y="180" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">phrase: cheap model</text>
-      <text x="24" y="208" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">$0.50/day cap</text>
-      <text x="24" y="236" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">counts only, no text</text>
+      <rect width="320" height="260" rx="18" fill="#141E19" stroke="#2C3D34" stroke-width="2"/>
+      <circle cx="32" cy="34" r="6.5" fill="#C0188D"/>
+      <text x="50" y="40" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="600" fill="#97A69D">3 · ENGINE (PYTHON)</text>
+      <text x="24" y="82" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="22" font-weight="700" fill="#F0F5F2">rank · learn · phrase</text>
+      <text x="24" y="114" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#DCE6E0">wordfreq + WikiText</text>
+      <text x="24" y="142" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#DCE6E0">habits after 3 uses</text>
+      <text x="24" y="178" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#97A69D">optional AI phrases</text>
+      <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#97A69D">$0.50/day spend cap</text>
+      <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#97A69D">counts only, no text</text>
     </g>
   </g>
 </svg>
