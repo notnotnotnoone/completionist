@@ -14,6 +14,7 @@ TEST(material_policy_uses_opaque_surface_for_every_unsupported_glass_condition) 
     renderer::MaterialConditions conditions{};
     conditions.visible = true;
     conditions.outputColorSpace = renderer::OutputColorSpace::Sdr709;
+    conditions.backgroundClean = true;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Glass);
     conditions.highContrast = true;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
@@ -28,7 +29,7 @@ TEST(material_policy_uses_opaque_surface_for_every_unsupported_glass_condition) 
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
     conditions.supportedSession = true; conditions.captureAvailable = false;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
-    conditions.captureAvailable = true; conditions.windowsExcluded = false;
+    conditions.captureAvailable = true; conditions.backgroundClean = false;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
 }
 
@@ -44,6 +45,7 @@ TEST(output_color_space_classification_keeps_known_sdr_and_fails_closed_for_unkn
     conditions.visible = true;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
     conditions.outputColorSpace = renderer::ClassifyOutputColorSpace(true, true);
+    conditions.backgroundClean = true;
     CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Glass);
 }
 
@@ -51,10 +53,11 @@ TEST(material_transition_retires_captured_resources_before_opaque_or_hidden) {
     renderer::MaterialConditions glass{};
     glass.visible = true;
     glass.outputColorSpace = renderer::OutputColorSpace::Sdr709;
+    glass.backgroundClean = true;
     int retired = 0;
     auto mode = renderer::ApplyMaterialMode(renderer::MaterialMode::Opaque, glass, [&] { ++retired; });
     CHECK(mode == renderer::MaterialMode::Glass);
-    glass.windowsExcluded = false;
+    glass.backgroundClean = false;
     mode = renderer::ApplyMaterialMode(mode, glass, [&] { ++retired; });
     CHECK(mode == renderer::MaterialMode::Opaque);
     CHECK_EQ(retired, 1);

@@ -89,11 +89,13 @@ TEST(device_removed_retry_policy_allows_only_one_recreation) {
     CHECK(!capture.permitDeviceRecreation());
 }
 
-TEST(live_sampling_requires_both_surface_exclusions) {
-    CHECK(renderer::SurfaceWindows::CaptureExcluded(true,true));
-    CHECK(!renderer::SurfaceWindows::CaptureExcluded(true,false));
-    CHECK(!renderer::SurfaceWindows::CaptureExcluded(false,true));
-    CHECK(!renderer::SurfaceWindows::CaptureExcluded(false,false));
+TEST(glass_requires_an_explicitly_clean_backdrop) {
+    renderer::MaterialConditions conditions{};
+    conditions.visible = true;
+    conditions.outputColorSpace = renderer::OutputColorSpace::Sdr709;
+    CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Opaque);
+    conditions.backgroundClean = true;
+    CHECK(renderer::ChooseMaterialMode(conditions) == renderer::MaterialMode::Glass);
 }
 
 TEST(live_capture_requires_the_windows_10_2004_build_floor) {

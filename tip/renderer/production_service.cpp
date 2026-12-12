@@ -91,30 +91,42 @@ public:
         if (SystemParametersInfoW(SPI_GETHIGHCONTRAST,sizeof(hc),&hc,0)) highContrast=(hc.dwFlags&HCF_HIGHCONTRASTON)!=0;
         BOOL compositionEnabled=FALSE;
         const bool composition=SUCCEEDED(DwmIsCompositionEnabled(&compositionEnabled)) && compositionEnabled;
+        // Our windows appear in the duplication feed once shown, so sample
+        // fresh only while hidden and reuse the frozen clean frame while
+        // shown. A backdrop sampled this way stays clean without hiding the
+        // windows from screen capture.
+        const bool popupVisible=
+            (surfaces_.menuPanel.window && IsWindowVisible(surfaces_.menuPanel.window)) ||
+            (surfaces_.dockPanel.window && IsWindowVisible(surfaces_.dockPanel.window));
         MaterialConditions conditions{};
         conditions.visible=true;
         conditions.highContrast=highContrast;
         conditions.transparencyEnabled=composition;
         conditions.outputColorSpace=outputColorSpace_;
         conditions.supportedSession=GetSystemMetrics(SM_REMOTESESSION)==0;
-        conditions.windowsExcluded=surfaces_.captureExcluded();
+        conditions.backgroundClean=backdropClean_ || !popupVisible;
         conditions.captureAvailable=captureReady_;
 
-        if (!captureReady_ && outputColorSpace_==OutputColorSpace::Sdr709 && !highContrast && composition && GetSystemMetrics(SM_REMOTESESSION)==0 &&
-            surfaces_.captureExcluded()) {
+        if (!captureReady_ && outputColorSpace_==OutputColorSpace::Sdr709 && !highContrast && composition && GetSystemMetrics(SM_REMOTESESSION)==0) {
             captureReady_=capture_.initialize(device_.Get(),adapter_.Get(),outputIndex_);
             conditions.captureAvailable=captureReady_;
         }
         MaterialMode mode=ApplyMaterialMode(currentMode_,conditions,[&]{RetireCapture();});
         currentMode_=mode;
         if (mode==MaterialMode::Glass) {
-            if (!capture_.acquire(context_.Get(),20)) {
+            // Sample only while hidden; while visible reuse the frozen frame
+            // so the popup never photographs itself (blur hides the staleness).
+            const bool needFresh=!popupVisible || !backdropClean_ || !capture_.hasFrame;
+            if (needFresh && popupVisible) surfaces_.hide(); // rare transitions only; the resample below shows again
+            const bool sampling=!needFresh || capture_.acquire(context_.Get(),20);
+            if (!sampling) {
                 if (capture_.failure==CaptureFailure::device_removed && !deviceRecreationUsed_) {
                     deviceRecreationUsed_=true;
                     ResetGraphics();
                     if (CreateGraphics(monitor)) {
                         captureReady_=capture_.initialize(device_.Get(),adapter_.Get(),outputIndex_) && capture_.acquire(context_.Get(),20);
                         conditions.captureAvailable=captureReady_;
+                        backdropClean_=captureReady_; // recreated windows start hidden, so a successful sample is clean
                         mode=ApplyMaterialMode(currentMode_,conditions,[&]{RetireCapture();});
                         currentMode_=mode;
                     } else {
@@ -127,18 +139,18 @@ public:
                 }
                 // A quiet desktop has no new frame. Keep the last captured frame
                 // and glass material; only real capture failures retire it.
-            }
+            } else if (needFresh) backdropClean_=true;
         }
         if (mode!=MaterialMode::Glass || !capture_.hasFrame) {
             completionist::GlassLog(L"step=opaque app=%lu rev=%llu gen=%llu hwnd=%llx why=material mode=%d frame=%d capture=%d excluded=%d composition=%d hdr=%d contrast=%d failure=%d",
                 snapshot.owner.pid, snapshot.revision, snapshot.owner.generation, snapshot.owner.hostHwnd,
-                static_cast<int>(mode), capture_.hasFrame ? 1 : 0, captureReady_ ? 1 : 0, surfaces_.captureExcluded() ? 1 : 0,
+                static_cast<int>(mode), capture_.hasFrame ? 1 : 0, captureReady_ ? 1 : 0, conditions.backgroundClean ? 1 : 0,
                 composition ? 1 : 0, outputColorSpace_!=OutputColorSpace::Sdr709 ? 1 : 0, highContrast ? 1 : 0,
                 static_cast<int>(capture_.failure));
             // Opaque is only for conditions the system chose (high contrast, transparency off,
             // remote session, HDR). If glass was possible and still did not happen, that is a bug.
             const bool glassExpected = !highContrast && composition && outputColorSpace_==OutputColorSpace::Sdr709 &&
-                GetSystemMetrics(SM_REMOTESESSION)==0 && surfaces_.captureExcluded();
+                GetSystemMetrics(SM_REMOTESESSION)==0 && conditions.backgroundClean;
             if (glassExpected) Fatal(snapshot, L"glass-expected-but-no-frame");
             if (!PresentOpaque(snapshot,host,monitor,highContrast)) Fatal(snapshot, L"opaque-present-failed");
             return true;
@@ -352,6 +364,7 @@ private:
         surfaces_.clearBackdrop();
         capture_.shutdown();
         captureReady_=false;
+        backdropClean_=false;
         frameView_.Reset();
         material_.reset();
         themeSampleAt_=0;
@@ -377,6 +390,7 @@ private:
     UINT outputIndex_=0;
     OutputColorSpace outputColorSpace_=OutputColorSpace::Unknown;
     bool graphicsReady_=false, captureReady_=false, deviceRecreationUsed_=false;
+    bool backdropClean_=false; // current capture frame was sampled while our windows were hidden
     MaterialMode currentMode_=MaterialMode::Hidden;
     bool dockGeometryReady_=false, lastAutoCollapsed_=false;
     completionist::render::Snapshot current_{};

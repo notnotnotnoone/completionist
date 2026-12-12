@@ -140,15 +140,13 @@ bool SurfaceWindows::create(HINSTANCE instance, ID3D11Device* device) {
     dockPanel.window = CreateWindowExW(dockEx, wc.lpszClassName, L"Completionist information dock", style,
                                       0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
     if (!menuPanel.window || !dockPanel.window) { destroy(); return false; }
-    // Capturable by design: WDA_EXCLUDEFROMCAPTURE hid the popup from screen
-    // recorders, screenshots, and demo capture, which made every demo fail.
-    // Privacy stays covered by silent-field logic (password, URL, code, and
-    // terminal fields never show a popup), so exclusion bought nothing here.
-    // Note: the glass material gates on exclusion (see live_policy.h), so the
-    // renderer presents opaque until glass learns to sample without it.
+    // Capturable by design: our windows stay visible to screen capture so demos
+    // and recordings show the popup. Self-feedback is avoided by sampling the
+    // desktop only while hidden and reusing the frozen frame while shown
+    // (see Present in production_service.cpp), instead of excluding the
+    // windows from capture. Privacy stays covered by silent-field logic.
     SetWindowDisplayAffinity(menuPanel.window,WDA_NONE);
     SetWindowDisplayAffinity(dockPanel.window,WDA_NONE);
-    captureExcluded_=false;
     if (!makePanel(device, d2dDevice.Get(), composition.Get(), menuPanel.window, menuPanel) ||
         !makePanel(device, d2dDevice.Get(), composition.Get(), dockPanel.window, dockPanel) ||
         FAILED(composition->Commit())) { destroy(); return false; }
@@ -387,6 +385,5 @@ void SurfaceWindows::destroy() {
     dockExpandedRequest_=-1;
     d2dDevice.Reset(); writeFactory.Reset(); d2dFactory.Reset();
     clearBackdrop();
-    captureExcluded_=false;
 }
 }

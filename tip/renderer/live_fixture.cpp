@@ -190,7 +190,7 @@ void GraphicsWorker(HostState* host,HINSTANCE instance) {
             materialConditions.transparencyEnabled=compositionAvailable;
             materialConditions.outputColorSpace=QueryOutputColorSpace(adapter.Get(),outputIndex);
             materialConditions.supportedSession=GetSystemMetrics(SM_REMOTESESSION)==0;
-            materialConditions.windowsExcluded=surfaces.captureExcluded();
+            materialConditions.backgroundClean=true; // review drives its own capture under controlled conditions
             MaterialMode materialMode=disabled ? MaterialMode::Opaque
                 : ApplyMaterialMode(MaterialMode::Hidden,materialConditions,[] {});
             const bool captureReady=materialMode==MaterialMode::Glass && capture.initialize(device.Get(),adapter.Get(),outputIndex);

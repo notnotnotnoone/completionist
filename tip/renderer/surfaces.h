@@ -29,7 +29,6 @@ struct SurfaceWindows {
         Microsoft::WRL::ComPtr<ID2D1DeviceContext> drawing;
         Microsoft::WRL::ComPtr<ID2D1Bitmap1> bitmap;
     } menuPanel, dockPanel;
-    bool captureExcluded_=false;
     bool dockToggleRequested_=false;
     int dockExpandedRequest_=-1;
     dock::State dockState_;
@@ -38,8 +37,6 @@ struct SurfaceWindows {
     std::wstring screenshotDirectory;
     bool captureNextFrame=false;
     bool create(HINSTANCE instance, ID3D11Device* device);
-    static bool CaptureExcluded(bool menu, bool dock) { return menu && dock; }
-    bool captureExcluded() const { return captureExcluded_; }
     bool present(Panel& panel, const wchar_t* title, float width, float height,
                  bool systemColors = false, float dpi = 96.0f);
     bool presentGlass(Panel& panel, const RECT& bounds,
