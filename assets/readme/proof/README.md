@@ -1,4 +1,13 @@
-# Proof slots — drop the 4 GIFs here
+# Proof — GIF slots + pipeline-rendered stills
+
+`stills/` holds real output of the production glass pipeline, rendered headlessly:
+`CompletionistRenderer.exe --still-capture --capture-dir <dir>` produces
+`doc-light/dark.png` (procedural backdrops) and `glass-light/dark.png` (blur +
+lens + tint through the actual shaders). No window, no screen recorder, no
+typing needed. These prove the material. Live in-app captures replace them
+when available.
+
+GIF slots (live use, 20 sec each):
 
 Filenames (exact, lowercase). SVG hero/workflow stay as fallbacks so the README reads fine with zero GIFs.
 
