@@ -16,13 +16,15 @@ struct MaterialConditions {
     OutputColorSpace outputColorSpace = OutputColorSpace::Unknown;
     bool supportedSession = true;
     bool captureAvailable = true;
-    bool windowsExcluded = true;
+    // True only when the sampled desktop cannot contain our own windows:
+    // sampled while hidden, then frozen while shown. Fail closed.
+    bool backgroundClean = false;
 };
 
 constexpr MaterialMode ChooseMaterialMode(const MaterialConditions& c) {
     if (!c.visible || c.locked) return MaterialMode::Hidden;
     if (c.highContrast || !c.transparencyEnabled || c.outputColorSpace != OutputColorSpace::Sdr709 || !c.supportedSession ||
-        !c.captureAvailable || !c.windowsExcluded) return MaterialMode::Opaque;
+        !c.captureAvailable || !c.backgroundClean) return MaterialMode::Opaque;
     return MaterialMode::Glass;
 }
 
