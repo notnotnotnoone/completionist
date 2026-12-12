@@ -60,7 +60,7 @@ Two paths are supported. Option A fits most evaluations. Option B fits C++ devel
 
 ### Option A: prebuilt binaries (recommended for evaluation)
 
-Download the pair from [Prebuilt binaries, 30 Nov 2026](https://github.com/notnotnotnoone/completionist/releases/tag/prebuilt-2026-11-30): `CompletionistTip.dll` and `CompletionistRenderer.exe`. Place both files in `tip\out\` of a checkout at or near `main`. Then run:
+Download the pair from [Prebuilt binaries, 12 Dec 2026](https://github.com/notnotnotnoone/completionist/releases/tag/prebuilt-2026-12-12): `CompletionistTip.dll` and `CompletionistRenderer.exe`. Place both files in `tip\out\` of a checkout at or near `main`. Then run:
 
 ```powershell
 .\scripts\install.ps1 -SkipBuild
@@ -71,8 +71,8 @@ The script installs engine dependencies with uv, registers the DLL (Windows show
 File hashes for the published pair:
 
 ```text
-CompletionistTip.dll       FE4D7C2465FBC69681841CD766ED1535527708A0977FCEF79E37987170DC3DE7
-CompletionistRenderer.exe  D34F4546850E781BE916DD9DCA481A271F439015E42FCF6069704F0B04103949
+CompletionistTip.dll       D3B2A1A6335E924E81F42EBF3DC3B98A9838535BDCAD30940A09DEA841C36086
+CompletionistRenderer.exe  FBBCA930B31C8444623575127743953035072A2FA4DB7CE3AB1D4D6AFDA8D7FC
 ```
 
 If the engine is already running when you reinstall, close it normally first so its renderer child exits cleanly. The installer keeps the previous DLL and renderer pair under `tip\out\rollback` before registering the new pair, and restores that pair if registration fails.
