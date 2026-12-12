@@ -17,11 +17,11 @@
       <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#FF8C7E">silent: password · URL</text>
       <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#FF8C7E">code · terminal</text>
     </g>
-    <g id="arrow1" transform="translate(352 220)">
-      <rect width="64" height="10" fill="#34423A"/>
-      <path d="M44 0 L64 14 L44 28 Z" fill="#C0188D"/>
+    <g id="arrow1" transform="translate(328 94)">
+      <rect width="28" height="10" y="9" fill="#34423A"/>
+      <path d="M26 0 L48 14 L26 28 Z" fill="#C0188D"/>
     </g>
-    <g id="stage-dll" transform="translate(428 140)">
+    <g id="stage-dll" transform="translate(376 0)">
       <rect width="320" height="216" rx="18" fill="#141C18" stroke="#7553BD" stroke-width="3"/>
       <circle cx="32" cy="34" r="7" fill="#7553BD"/>
       <text x="50" y="41" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">2 · DLL (C++)</text>
@@ -32,11 +32,11 @@
       <text x="24" y="216" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#E4EBE6">pipe: same user only</text>
       <text x="24" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">1 MB cap · JSON</text>
     </g>
-    <g id="arrow2" transform="translate(760 220)">
-      <rect width="64" height="10" fill="#34423A"/>
-      <path d="M44 0 L64 14 L44 28 Z" fill="#C0188D"/>
+    <g id="arrow2" transform="translate(704 94)">
+      <rect width="28" height="10" y="9" fill="#34423A"/>
+      <path d="M26 0 L48 14 L26 28 Z" fill="#C0188D"/>
     </g>
-    <g id="stage-engine" transform="translate(836 140)">
+    <g id="stage-engine" transform="translate(752 0)">
       <rect width="300" height="216" rx="18" fill="#141C18" stroke="#34423A" stroke-width="2"/>
       <circle cx="32" cy="34" r="7" fill="#C0188D"/>
       <text x="50" y="41" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#97A69D">3 · ENGINE</text>
