@@ -6,7 +6,7 @@
 
 Completionist brings VS Code style autocomplete to every text field in Windows. A small suggestion list opens at the caret while you type. Press `Tab` to accept the highlighted word. Press `Enter` as usual to send a message, since `Enter` never accepts a suggestion.
 
-The main feature is the word picker. Phrase continuation in grey text above the list is included as an optional second feature. If you are evaluating the project, start with the word picker.
+The main feature is the word picker. Phrase continuation in grey text above the list is included as an optional second feature. If you are evaluating the project, start with the word picker. The full spec is in [issue #1 (PRD)](https://github.com/notnotnotnoone/completionist/issues/1).
 
 ## Contents
 
@@ -214,7 +214,7 @@ Open `docs/roadmap/index.html` for the highway map or `docs/roadmap/tasks.html` 
 
 Status words have fixed meanings: `doing` means work is underway, `unverified` means the code is complete but required checks in real applications are still pending (this state still blocks shipping), and `done` means the required checks passed or none were required.
 
-The full behavioral spec is [issue #1 (PRD)](https://github.com/notnotnotnoone/typer/issues/1). The prebuilt binaries for evaluation are published under [Releases](https://github.com/notnotnotnoone/completionist/releases).
+The full behavioral spec is [issue #1 (PRD)](https://github.com/notnotnotnoone/completionist/issues/1). The prebuilt binaries for evaluation are published under [Releases](https://github.com/notnotnotnoone/completionist/releases).
 
 ## Contributing
 

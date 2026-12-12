@@ -2,9 +2,9 @@ window.COMPLETIONIST_ROADMAP = {
   "schema": 4,
   "project": "Completionist",
   "tagline": "System-wide, VS Code-style English autocomplete for Windows",
-  "updated": "2026-10-06",
-  "prd": "https://github.com/notnotnotnoone/typer/issues/1",
-  "repo": "https://github.com/notnotnotnoone/typer",
+  "updated": "2026-11-30",
+  "prd": "https://github.com/notnotnotnoone/completionist/issues/1",
+  "repo": "https://github.com/notnotnotnoone/completionist",
   "now": "Building toward 2.0.0: nine native desktop stages plus the viewer and scope tracks. Live soft-glass feasibility is next. Latest recorded shipped release is 1.1.14; tense-aware ranking targets 2.1.0 and the browser client targets 3.0.0.",
   "highways": [
     {
@@ -1304,6 +1304,10 @@ window.COMPLETIONIST_ROADMAP = {
     }
   ],
   "log": [
+    {
+      "date": "2026-11-30",
+      "text": "Repo tidy: moved CONTEXT.md to docs/agents/, added the MIT license, and pointed PRD and repo links at completionist instead of the old typer name."
+    },
     {
       "date": "2026-10-06",
       "text": "Merged the unmerged Codex glass logging and stability branch into the glass-parity work; added crash-loudly, no-fallback behaviour. Awaiting owner retest in Notepad."
