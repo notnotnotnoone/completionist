@@ -89,6 +89,7 @@ _SCHEMA = {
     "hotkeys": {"pause", "partial_accept", "dismiss"},
     "popup": {"font_size", "width_scale"},
     "privacy": {"private_mode", "pause_minutes"},
+    "brain": {"enabled", "model", "models_dir", "tau", "max_phrase_words", "threads"},
 }
 
 
@@ -137,6 +138,16 @@ class PopupConfig:
 
 
 @dataclass(frozen=True)
+class BrainConfig:
+    enabled: bool = True
+    model: str = ""
+    models_dir: Path | None = None
+    tau: float = 0.48
+    max_phrase_words: int = 5
+    threads: int = 0
+
+
+@dataclass(frozen=True)
 class AppProfile:
     app: str
     phrase_mode: str | None = None
@@ -169,6 +180,7 @@ class Config:
     private_mode: bool = False
     pause_minutes: float = 0
     app_profiles: tuple[AppProfile, ...] = ()
+    brain: BrainConfig = field(default_factory=BrainConfig)
 
 
 def migrate_legacy_dirs(local: Path | None = None, roaming: Path | None = None) -> None:
@@ -236,6 +248,38 @@ def load_config(path: Path) -> Config:
         private_mode=_boolean(data.get("privacy", {}).get("private_mode", False), "privacy.private_mode"),
         pause_minutes=_non_negative_number(data.get("privacy", {}).get("pause_minutes", 0), "privacy.pause_minutes"),
         app_profiles=_profiles(apps.get("profiles", [])),
+        brain=_brain(data.get("brain", {})),
+    )
+
+
+def _brain(section: dict[str, Any]) -> BrainConfig:
+    base = BrainConfig()
+    if not isinstance(section, dict):
+        raise ConfigError("brain must be a table")
+    models_dir = base.models_dir
+    if "models_dir" in section:
+        raw = section["models_dir"]
+        if isinstance(raw, str) and not raw.strip():
+            models_dir = None
+        else:
+            models_dir = _directory(raw, "brain.models_dir")
+    threads = base.threads
+    if "threads" in section:
+        raw_t = section["threads"]
+        if isinstance(raw_t, bool) or not isinstance(raw_t, int) or raw_t < 0:
+            raise ConfigError("brain.threads must be a non-negative integer")
+        threads = raw_t
+    return BrainConfig(
+        enabled=_boolean(section["enabled"], "brain.enabled") if "enabled" in section else base.enabled,
+        model=_text(section["model"], "brain.model") if "model" in section else base.model,
+        models_dir=models_dir,
+        tau=_probability(section["tau"], "brain.tau") if "tau" in section else base.tau,
+        max_phrase_words=(
+            _positive_int(section["max_phrase_words"], "brain.max_phrase_words")
+            if "max_phrase_words" in section
+            else base.max_phrase_words
+        ),
+        threads=threads,
     )
 
 

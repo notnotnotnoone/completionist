@@ -29,6 +29,7 @@ completionist-engine = "completionist_engine.app:main"
 completionist-probe = "completionist_engine.probe:main"
 completionist-build-ngrams = "completionist_engine.build_ngrams:main"
 completionist-stats = "completionist_engine.stats_cli:main"
+completionist-test = "completionist_engine.test_cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.12.0"]

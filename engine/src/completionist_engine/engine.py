@@ -6,6 +6,7 @@ import weakref
 from collections.abc import Callable
 from dataclasses import replace
 
+from completionist_engine.brain import LocalBrain
 from completionist_engine.config import Config, effective_config
 from completionist_engine.learning import TypingLearner
 from completionist_engine.metrics import Metrics
@@ -26,6 +27,7 @@ class Engine:
         personal: PersonalStore | None = None,
         phrases: PhraseService | None = None,
         metrics: Metrics | None = None,
+        brain: LocalBrain | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._completer = completer
@@ -33,6 +35,7 @@ class Engine:
         self._store = personal
         self._phrases = phrases
         self._metrics = metrics
+        self._brain = brain
         self._clock = clock
         self._paused = False
         self._paused_until: float | None = None
@@ -95,6 +98,8 @@ class Engine:
                 if context is not None and hasattr(context, "clear"):
                     context.clear()
             self._phrases.reconfigure(config.phrase)
+        if self._brain is not None:
+            self._brain.set_active_model(config.brain.model, tau=config.brain.tau)
         self.set_private_mode(config.private_mode)
 
     def open_session(self, push: Callable[[PhraseUpdate], None] | None = None) -> "Session":
@@ -176,30 +181,77 @@ class Session:
                 engine._personal.record_typed(word, context)
         else:
             self._learner.reset()
+        brain_trace = None
+        use_brain = engine._brain is not None and config.brain.enabled and engine._brain.available
+        if use_brain:
+            try:
+                brain_trace = engine._brain.predict(
+                    request.before,
+                    tau=config.brain.tau,
+                    top_n=config.word_limit,
+                    max_phrase_words=config.brain.max_phrase_words,
+                )
+            except Exception as err:
+                logger.warning("brain prediction error, falling back to dictionary: %s", err)
+                brain_trace = None
+
         completion = engine._completer.complete(request.before, limit=config.word_limit, typo_correction=config.typo_correction, tense_aware=config.tense_aware)
         tense = engine._completer.tense_of(request.before) if config.tense_aware else "none"
-        words, kinds, origins = completion.words, ("word",) * len(completion.words), completion.origins
-        marks: tuple[tuple[int, ...], ...] = completion.marks
-        phrase_request = self._with_word_info(request, config, completion.words)
-        if config.next_words and not words:
-            completion = engine._completer.next_words(
-                request.before, limit=config.word_limit, threshold=config.next_threshold, tense_aware=config.tense_aware
-            )
-            words, kinds = completion.words, ("next",) * len(completion.words)
-            origins = completion.origins
-            marks = ()
-        elif config.chunks and words:
-            chunk_completion = engine._completer.chunks(request.before, seeds=completion.words)
-            chunks = chunk_completion.words
-            words = (*chunks, *words)[: config.word_limit]
-            kinds = (*("chunk",) * len(chunks), *("word",) * len(completion.words))[: config.word_limit]
-            marks = (*(() for _ in chunks), *completion.marks)[: config.word_limit]
-            origins = (*chunk_completion.origins, *completion.origins)[: config.word_limit]
+        typed_len = len(current_word(request.before))
+        replace_len = completion.replace
+
+        if brain_trace is not None and not brain_trace.error and brain_trace.gated_words:
+            # Brain-first replacement: brain words lead; dictionary/personal/fuzzy only fill remaining slots or handle typos.
+            brain_words = list(brain_trace.gated_words[: config.word_limit])
+            seen_low = {w.lower() for w in brain_words}
+            merged_words = list(brain_words)
+            merged_origins = ["brain"] * len(brain_words)
+            merged_marks: list[tuple[int, ...]] = [() for _ in brain_words]
+            for idx, w in enumerate(completion.words):
+                if len(merged_words) >= config.word_limit:
+                    break
+                if w.lower() not in seen_low:
+                    seen_low.add(w.lower())
+                    merged_words.append(w)
+                    merged_origins.append(completion.origins[idx] if idx < len(completion.origins) else "dict")
+                    merged_marks.append(completion.marks[idx] if idx < len(completion.marks) else ())
+            words = tuple(merged_words)
+            kinds = ("next",) * len(words) if typed_len == 0 else ("word",) * len(words)
+            origins = tuple(merged_origins)
+            marks = tuple(merged_marks)
+            replace_len = typed_len
+        else:
+            words, kinds, origins = completion.words, ("word",) * len(completion.words), completion.origins
+            marks = completion.marks
+            if config.next_words and not words:
+                completion = engine._completer.next_words(
+                    request.before, limit=config.word_limit, threshold=config.next_threshold, tense_aware=config.tense_aware
+                )
+                words, kinds = completion.words, ("next",) * len(completion.words)
+                origins = completion.origins
+                marks = ()
+                replace_len = completion.replace
+            elif config.chunks and words:
+                chunk_completion = engine._completer.chunks(request.before, seeds=completion.words)
+                chunks = chunk_completion.words
+                words = (*chunks, *words)[: config.word_limit]
+                kinds = (*("chunk",) * len(chunks), *("word",) * len(completion.words))[: config.word_limit]
+                marks = (*(() for _ in chunks), *completion.marks)[: config.word_limit]
+                origins = (*chunk_completion.origins, *completion.origins)[: config.word_limit]
+
+        phrase_request = self._with_word_info(request, config, words)
         if engine._metrics is not None and words and not request.quiet and not self._words_open:
             engine._metrics.record_shown(self._app, "word")
         self._words_open = bool(words) and not request.quiet
         phrase, phrase_done, phrase_mode = "", True, "off"
-        if self._phrase is not None:
+        status: dict = {}
+        if brain_trace is not None and not brain_trace.error and not request.quiet and mode.phrase != "off":
+            if brain_trace.phrase.text:
+                phrase = brain_trace.phrase.text
+                phrase_done = True
+                phrase_mode = "local"
+                self._note_phrase(phrase)
+        elif self._phrase is not None:
             # A quiet request (the popup is held back after Esc) keeps learning but asks for no phrase.
             update = self._phrase.on_request(phrase_request, "off" if request.quiet else mode.phrase, config=config.phrase)
             phrase, phrase_done = update.phrase, update.done
@@ -207,11 +259,9 @@ class Session:
             if engine._phrases is not None and engine._phrases.available:
                 phrase_mode = "hotkey" if config.phrase.preview_context and mode.phrase != "off" else mode.phrase
             status = self._phrase.display_status()
-        else:
-            status = {}
         return WordReply(
             id=request.id,
-            replace=completion.replace,
+            replace=replace_len,
             words=words,
             kinds=kinds if any(kind != "word" for kind in kinds) else (),
             marks=marks if any(marks) else (),
