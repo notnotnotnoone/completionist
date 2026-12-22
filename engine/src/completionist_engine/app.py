@@ -7,7 +7,9 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from completionist_engine.arena import ARENA_FILE, ArenaService, ArenaStore
 from completionist_engine.assemble import Assembled, assemble_engine
+from completionist_engine.brain import LocalBrain
 from completionist_engine.config import Config, ConfigError, default_config_path, effective_config, load_config, migrate_legacy_dirs
 from completionist_engine.config_watch import ConfigWatcher
 from completionist_engine.hotkeys import GlobalHotkey
@@ -83,6 +85,8 @@ async def _serve(assembled: Assembled, args: argparse.Namespace, config: Config)
     registered_pause_hotkey = config.pause_hotkey
     viewer = None
     renderer = None
+    arena_store = None
+    arena_brain = None
 
     def toggle_pause() -> bool:
         engine.paused = not engine.paused
@@ -120,9 +124,12 @@ async def _serve(assembled: Assembled, args: argparse.Namespace, config: Config)
     if not args.no_tray:
         from completionist_engine.tray import Tray  # imported here: it needs a desktop, which the tests don't have
 
+        arena_store = ArenaStore(config.data_dir / ARENA_FILE)
+        arena_brain = assembled.brain or LocalBrain(config.data_dir, models_dir=config.brain.models_dir)
+        arena = ArenaService(arena_brain, arena_store, config_path=args.config, engine=engine)
         viewer = ViewerServer(
             assembled.personal, assembled.metrics, args.config, request_log=assembled.phrases.log if assembled.phrases else None,
-            engine=engine,
+            engine=engine, arena=arena,
         )
         await viewer.start()
         tray = Tray(
@@ -182,5 +189,9 @@ async def _serve(assembled: Assembled, args: argparse.Namespace, config: Config)
             tray.stop()
         if viewer is not None:
             viewer.close()
+        if arena_store is not None:
+            arena_store.close()
+        if arena_brain is not None and arena_brain is not assembled.brain:
+            arena_brain.close()
         server.close()
         await assembled.aclose()

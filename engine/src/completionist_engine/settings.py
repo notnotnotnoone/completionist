@@ -28,6 +28,7 @@ EDITABLE: dict[str, frozenset[str]] = {
     "hotkeys": frozenset({"pause", "partial_accept", "dismiss"}),
     "popup": frozenset({"font_size", "width_scale"}),
     "privacy": frozenset({"private_mode", "pause_minutes"}),
+    "brain": frozenset({"enabled", "model", "models_dir", "tau", "max_phrase_words", "threads"}),
 }
 
 EDITABLE["phrase"] = EDITABLE["phrase"] | frozenset(_PHRASE_CHECKS) | frozenset(_PROVIDER_CHECKS)
@@ -66,6 +67,14 @@ def read_settings(path: Path) -> dict[str, dict[str, Any]]:
     result["words"]["tense_aware"] = config.tense_aware
     result["popup"] = asdict(config.popup)
     result["privacy"] = {"private_mode": config.private_mode, "pause_minutes": config.pause_minutes}
+    result["brain"] = {
+        "enabled": config.brain.enabled,
+        "model": config.brain.model,
+        "models_dir": str(config.brain.models_dir) if config.brain.models_dir is not None else "",
+        "tau": config.brain.tau,
+        "max_phrase_words": config.brain.max_phrase_words,
+        "threads": config.brain.threads,
+    }
     result["hotkeys"].update(partial_accept=config.partial_accept_hotkey, dismiss=config.dismiss_hotkey)
     result["apps"]["profiles"] = [{key: value for key, value in asdict(profile).items() if value is not None}
                                    for profile in config.app_profiles]

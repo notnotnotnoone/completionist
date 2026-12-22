@@ -35,10 +35,12 @@ from completionist_engine.settings import apply_settings, read_settings
 logger = logging.getLogger("completionist_engine.viewer")
 
 PAGE = Path(__file__).with_name("viewer.html")
+TEST_PAGE = Path(__file__).with_name("test.html")
 TOKEN_HEADER = "x-completionist-token"
 MAX_BODY = 64 * 1024
 MAX_HEADER_BYTES = 16 * 1024
 TIMEOUT = 5.0
+TEST_TIMEOUT = 120.0
 WORD_LIMIT_MAX = 1000
 
 _STATUS = {200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 500: "Internal Server Error", 405: "Method Not Allowed", 413: "Payload Too Large"}
@@ -53,9 +55,11 @@ class ViewerServer:
         token: str | None = None,
         request_log: RequestLog | None = None,
         engine: Engine | None = None,
+        arena: Any = None,
     ) -> None:
         self._request_log = request_log
         self._engine = engine
+        self._arena = arena
         self._personal = personal
         self._metrics = metrics
         self._config_path = config_path
@@ -63,8 +67,8 @@ class ViewerServer:
         self._server: asyncio.Server | None = None
         self.port = 0
 
-    async def start(self) -> None:
-        self._server = await asyncio.start_server(self._serve, "127.0.0.1", 0)
+    async def start(self, port: int = 0) -> None:
+        self._server = await asyncio.start_server(self._serve, "127.0.0.1", port)
         self.port = self._server.sockets[0].getsockname()[1]
         logger.info("viewer listening on 127.0.0.1:%d", self.port)
 
@@ -77,11 +81,16 @@ class ViewerServer:
         """The address the tray opens; the only place the token appears."""
         return f"http://127.0.0.1:{self.port}/?t={self._token}"
 
+    @property
+    def test_url(self) -> str:
+        """The local /test model arena URL."""
+        return f"http://127.0.0.1:{self.port}/test?t={self._token}"
+
     # -- HTTP ------------------------------------------------------------------------------------
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
-            status, body, kind = await asyncio.wait_for(self._respond(reader), TIMEOUT)
+            status, body, kind = await asyncio.wait_for(self._respond(reader), TEST_TIMEOUT)
         except (TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError, ValueError):
             status, body, kind = 400, b'{"error": "bad request"}', "application/json"
         except Exception as err:  # the message can carry a path or text, so only the type is logged
@@ -138,6 +147,13 @@ class ViewerServer:
             if method != "GET" or not self._token_ok(given):
                 return _json(403, {"error": "forbidden"})
             return 200, PAGE.read_bytes(), "text/html"
+        if url.path == "/test":
+            given = parse_qs(url.query).get("t", [""])[0]
+            if method != "GET" or not self._token_ok(given):
+                return _json(403, {"error": "forbidden"})
+            if not TEST_PAGE.exists():
+                return _json(404, {"error": "test arena page not found"})
+            return 200, TEST_PAGE.read_bytes(), "text/html"
         if not url.path.startswith("/api/"):
             return _json(404, {"error": "not found"})
         if not self._token_ok(headers.get(TOKEN_HEADER, "")):
@@ -145,7 +161,11 @@ class ViewerServer:
 
         body: Any = None
         if method == "POST":
-            if origin is None or not headers.get("content-type", "").startswith("application/json"):
+            if origin is not None and origin.lower() not in (f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}"):
+                return _json(403, {"error": "forbidden"})
+            if not url.path.startswith("/api/test/") and origin is None:
+                return _json(403, {"error": "forbidden"})
+            if not headers.get("content-type", "").startswith("application/json"):
                 return _json(403, {"error": "forbidden"})
             length = int(headers.get("content-length", "0") or 0)
             if length > MAX_BODY:
@@ -154,6 +174,8 @@ class ViewerServer:
                 body = json.loads(await reader.readexactly(length)) if length else {}
             except json.JSONDecodeError:
                 return _json(400, {"error": "that isn't JSON"})
+        if url.path.startswith("/api/test/"):
+            return await asyncio.to_thread(self._route_test, method, url.path, parse_qs(url.query), body)
         return self._route(method, url.path, parse_qs(url.query), body)
 
     def _host_ok(self, host: str) -> bool:
@@ -207,6 +229,91 @@ class ViewerServer:
         if (method, path) == ("POST", "/api/settings"):
             return self._change_settings(body)
         return _json(404, {"error": "not found"})
+
+    def _route_test(self, method: str, path: str, query: dict[str, list[str]], body: Any) -> tuple[int, bytes, str]:
+        arena = self._arena
+        if arena is None:
+            return _json(503, {"error": "test arena is not initialized"})
+        try:
+            if (method, path) == ("GET", "/api/test/status"):
+                try:
+                    cfg = load_config(self._config_path)
+                    openrouter_ok = bool(cfg.phrase.provider.api_key)
+                except ConfigError:
+                    openrouter_ok = False
+                return _json(
+                    200,
+                    {
+                        "models": arena.models_info(),
+                        "openrouter_judge_available": openrouter_ok,
+                        "leaderboard": arena.leaderboard(),
+                    },
+                )
+            if (method, path) == ("GET", "/api/test/cases"):
+                case_set = query.get("set", [""])[0]
+                limit = max(1, min(_number(query.get("limit", ["60"])[0], 60), 200))
+                return _json(200, {"cases": arena.cases(case_set=case_set, limit=limit)})
+            if (method, path) == ("GET", "/api/test/rounds"):
+                limit = max(1, min(_number(query.get("limit", ["30"])[0], 30), 200))
+                return _json(200, {"rounds": arena.store.list_rounds(limit=limit)})
+            if method == "GET" and path.startswith("/api/test/rounds/"):
+                raw_id = path.removeprefix("/api/test/rounds/")
+                if not raw_id.isdigit():
+                    return _json(400, {"error": "invalid round id"})
+                reveal = query.get("reveal", ["0"])[0] in ("1", "true", "yes")
+                return _json(200, arena.format_round(int(raw_id), reveal=reveal))
+            if (method, path) == ("GET", "/api/test/leaderboard"):
+                return _json(200, arena.leaderboard())
+            if (method, path) == ("POST", "/api/test/run"):
+                if not isinstance(body, dict) or not isinstance(body.get("prompt"), str) or not body["prompt"].strip():
+                    return _json(400, {"error": "prompt is required"})
+                tau_override = body.get("tau")
+                if tau_override is not None:
+                    tau_override = float(tau_override)
+                res = arena.run_prompt(
+                    body["prompt"],
+                    source=str(body.get("source") or "playground"),
+                    case_id=str(body.get("case_id") or ""),
+                    case_set=str(body.get("case_set") or ""),
+                    target_word=str(body.get("target_word") or ""),
+                    tau_override=tau_override,
+                    max_phrase_words=int(body.get("max_phrase_words") or 5),
+                    reveal=bool(body.get("reveal", False)),
+                )
+                return _json(200, res)
+            if (method, path) == ("POST", "/api/test/rank"):
+                if not isinstance(body, dict) or not isinstance(body.get("round_id"), int) or not isinstance(body.get("slot_ranks"), dict):
+                    return _json(400, {"error": "round_id and slot_ranks are required"})
+                res = arena.submit_ranking(
+                    round_id=body["round_id"],
+                    slot_ranks=body["slot_ranks"],
+                    judge_type=str(body.get("judge_type") or "human"),
+                    judge_id=str(body.get("judge_id") or "human"),
+                    note=str(body.get("note") or ""),
+                    reveal=bool(body.get("reveal", True)),
+                )
+                return _json(200, {"round": res, "leaderboard": arena.leaderboard()})
+            if (method, path) == ("POST", "/api/test/judge"):
+                if not isinstance(body, dict) or not isinstance(body.get("round_id"), int):
+                    return _json(400, {"error": "round_id is required"})
+                res = arena.judge_with_openrouter(body["round_id"])
+                return _json(200, {"round": res, "leaderboard": arena.leaderboard()})
+            if (method, path) == ("POST", "/api/test/promote"):
+                if not isinstance(body, dict) or not isinstance(body.get("model"), str) or not body["model"]:
+                    return _json(400, {"error": "model is required"})
+                tau_val = float(body["tau"]) if body.get("tau") is not None else None
+                res = arena.promote(
+                    body["model"],
+                    tau=tau_val,
+                    actor=str(body.get("actor") or "human"),
+                    reason=str(body.get("reason") or ""),
+                )
+                return _json(200, res)
+            return _json(404, {"error": "not found"})
+        except KeyError as err:
+            return _json(404, {"error": str(err)})
+        except (ValueError, ConfigError, RuntimeError) as err:
+            return _json(400, {"error": str(err)})
 
     def _runtime(self) -> dict:
         engine = self._engine

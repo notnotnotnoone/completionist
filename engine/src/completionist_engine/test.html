@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0A5A3D">
+<title>Completionist /test — 4-Model Brain Arena</title>
+<style>
+:root {
+  --paper: #EEF2EC; --paper-2: #E3EAE1; --surface: #FBFCF8; --ink: #16221C; --muted: #55635B; --ghost: #626E67;
+  --line: #D5DDD6; --line-strong: #B7C3BA;
+  --sign: #0A5A3D; --sign-deep: #06402B; --sign-ink: #FFFFFF; --sign-dim: #CFE6DA;
+  --accent: #AB3F84; --accent-ink: #9A3576; --accent-soft: #F4E1EC; --on-accent: #FFFFFF;
+  --ok: #1F6B45; --ok-soft: #DCEDE2; --warn: #7A5C00; --warn-soft: #F3E9C8; --bad: #B3261E; --bad-soft: #F8DEDA;
+  --hw-engine: #0B6E4B; --hw-tooling: #0CA1A7; --hw-tsf: #5E3BA3; --hw-browser: #787804;
+  --shadow: 0 1px 2px rgb(12 30 20 / .08), 0 8px 24px rgb(12 30 20 / .08);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0E1512; --paper-2: #121B17; --surface: #141C18; --ink: #E4EBE6; --muted: #97A69D; --ghost: #7F8C84;
+    --line: #25302A; --line-strong: #34423A;
+    --sign: #0F6B48; --sign-deep: #094A31; --sign-ink: #FFFFFF; --sign-dim: #BFE3CF;
+    --accent: #C0188D; --accent-ink: #EE8FC6; --accent-soft: #3A1830; --on-accent: #FFFFFF;
+    --ok: #5FCB8E; --ok-soft: #15301F; --warn: #E3C052; --warn-soft: #332A10; --bad: #FF8C7E; --bad-soft: #3A1916;
+    --hw-engine: #079461; --hw-tooling: #11A3A9; --hw-tsf: #7553BD; --hw-browser: #6C6C01;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .4);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Masthead */
+.sign { background: var(--sign); color: var(--sign-ink); border-bottom: 4px solid var(--sign-deep); padding: 0 20px; }
+.sign-in { max-width: 1220px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 14px 0 10px; flex-wrap: wrap; }
+.brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: .01em; }
+.brand p { font-size: .8125rem; color: var(--sign-dim); }
+.pill-head { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: .75rem; padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / .14); color: var(--sign-ink); }
+.tabs { display: flex; gap: 4px; }
+.tab { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--sign-dim); cursor: pointer; font-weight: 600; }
+.tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+.tab:hover:not([aria-selected="true"]) { background: rgb(255 255 255 / .12); color: var(--sign-ink); }
+
+/* Layout */
+main { max-width: 1220px; margin: 0 auto; padding: 20px 20px 90px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+.stack { display: grid; gap: 16px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--muted); font-size: .84rem; }
+
+/* Buttons & Inputs */
+.btn { min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; transition: background-color 140ms ease, border-color 140ms ease; }
+.btn:hover:not(:disabled) { border-color: var(--muted); background: var(--paper-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--sign); border-color: var(--sign-deep); color: var(--sign-ink); }
+.btn-primary:hover:not(:disabled) { background: var(--sign-deep); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-accent:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: .8rem; border-radius: 8px; }
+.field, select.field, textarea.field { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); padding: 8px 12px; color: var(--ink); }
+textarea.field { width: 100%; min-height: 76px; resize: vertical; font-size: .95rem; line-height: 1.5; }
+.seg { display: inline-flex; background: var(--paper-2); padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .84rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: .74rem; font-weight: 700; letter-spacing: .01em; }
+.b-ok { background: var(--ok-soft); color: var(--ok); }
+.b-warn { background: var(--warn-soft); color: var(--warn); }
+.b-bad { background: var(--bad-soft); color: var(--bad); }
+.b-accent { background: var(--accent-soft); color: var(--accent-ink); }
+.b-neutral { background: var(--paper-2); color: var(--muted); }
+
+/* Arena Grid */
+.arena-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .arena-grid { grid-template-columns: 1fr; } }
+.slot-card { display: grid; gap: 12px; position: relative; transition: border-color 150ms ease; }
+.slot-card.rank-1 { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+.slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.slot-title { display: flex; align-items: center; gap: 8px; }
+.slot-letter { width: 28px; height: 28px; border-radius: 8px; background: var(--sign); color: var(--sign-ink); display: grid; place-items: center; font-weight: 800; font-family: var(--mono); }
+
+/* Rank buttons */
+.rank-pills { display: inline-flex; gap: 4px; }
+.rank-pill { width: 32px; height: 30px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--paper); cursor: pointer; font-weight: 700; font-family: var(--mono); font-size: .82rem; }
+.rank-pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Visual Lane 1: Word candidates + Tau gate line */
+.lane { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.lane-head { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.cand-list { display: grid; gap: 6px; position: relative; }
+.cand-row { display: grid; grid-template-columns: 120px 1fr 56px 56px; gap: 8px; align-items: center; font-size: .85rem; }
+.cand-word { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cand-word .pref { color: var(--muted); }
+.cand-word .comp { color: var(--ink); }
+.bar-track { position: relative; height: 14px; background: var(--paper-2); border-radius: 99px; overflow: visible; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width 200ms ease; }
+.bar-fill.pass { background: var(--hw-engine); }
+.bar-fill.gated { background: var(--ghost); opacity: .55; }
+.tau-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--accent); pointer-events: none; }
+
+/* Visual Lane 2: Short phrase + per-token confidence chips */
+.phrase-box { font-size: .95rem; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px dashed var(--line-strong); min-height: 36px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.tok-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.tok-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: .75rem; background: var(--surface); border: 1px solid var(--line); }
+.tok-chip .tp { color: var(--muted); font-size: .7rem; }
+
+/* Internals telemetry strip (latency prefill/decode + context tokens) */
+.lat-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--paper-2); position: relative; }
+.lat-prefill { background: var(--hw-engine); }
+.lat-decode { background: var(--hw-tooling); }
+.internals-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .76rem; color: var(--muted); }
+.ctx-preview { font-family: var(--mono); font-size: .76rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); overflow-x: auto; white-space: nowrap; }
+.ctx-preview strong { color: var(--accent-ink); }
+
+/* Ranking footer bar */
+.rank-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.rank-bar input.field { flex: 1 1 260px; }
+
+/* KPI & Leaderboard */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.kpi .label { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.kpi .val { font-size: 1.4rem; font-weight: 800; margin-top: 2px; }
+
+table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.scatter-wrap { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.banner { padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: .86rem; }
+.banner.ok { background: var(--ok-soft); color: var(--ok); }
+.banner.bad { background: var(--bad-soft); color: var(--bad); }
+.history-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; }
+.history-row:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="sign">
+  <div class="sign-in">
+    <div class="brand">
+      <div>
+        <h1>Completionist <span class="mono">/test</span> — 4-Model Brain Arena</h1>
+        <p>Live internals, constrained word + short-phrase lanes, blind human &amp; AI-agent ranking, and finalist promotion</p>
+      </div>
+      <div class="pill-head">
+        <span>Active model: <strong id="hdr-active" class="mono">loading…</strong></span>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-arena" aria-selected="true" data-panel="panel-arena">Arena &amp; Internals</button>
+      <button class="tab" role="tab" id="tab-board" aria-selected="false" data-panel="panel-board">Leaderboard &amp; Finalist</button>
+      <button class="tab" role="tab" id="tab-history" aria-selected="false" data-panel="panel-history">Round History</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="status-banner" class="banner" hidden></div>
+
+  <!-- TAB 1: ARENA & INTERNALS -->
+  <section id="panel-arena" class="stack">
+    <div class="card stack">
+      <div class="row" style="justify-content: space-between;">
+        <div class="seg" role="group" aria-label="Input mode">
+          <button id="mode-playground" aria-pressed="true">Live Playground</button>
+          <button id="mode-benchmark" aria-pressed="false">Benchmark Stepper</button>
+        </div>
+        <div class="row">
+          <label class="muted" for="tau-input">Gate <span class="mono">tau</span>:</label>
+          <input id="tau-input" type="number" step="0.02" min="0" max="1" placeholder="auto" class="field mono" style="width:82px; padding:4px 8px;">
+          <label class="row muted" style="gap:5px; cursor:pointer;">
+            <input id="live-toggle" type="checkbox"> Live on pause (500ms)
+          </label>
+        </div>
+      </div>
+
+      <!-- Benchmark Stepper controls -->
+      <div id="bench-controls" class="row" hidden style="background:var(--paper); padding:10px 12px; border-radius:10px; border:1px solid var(--line);">
+        <select id="case-set" class="field" style="padding:6px 10px;">
+          <option value="">All sets</option>
+          <option value="email">Email</option>
+          <option value="casual">Casual</option>
+          <option value="tech">Tech</option>
+          <option value="formal">Formal</option>
+          <option value="human">Human</option>
+        </select>
+        <button id="case-prev" class="btn btn-sm">Prev</button>
+        <span id="case-counter" class="mono muted">0 / 0</span>
+        <button id="case-next" class="btn btn-sm">Next</button>
+        <span id="case-meta" class="badge b-neutral"></span>
+        <span id="case-target" class="badge b-accent" hidden></span>
+      </div>
+
+      <textarea id="prompt-input" class="field" placeholder="Type a sentence fragment and a few letters of the next word, e.g. 'Hi Sarah, I will review the draft and get back to you tom'"></textarea>
+
+      <div class="row" style="justify-content: space-between;">
+        <div id="context-inspect" class="ctx-preview" style="flex:1 1 360px;">Ready — type a prompt or pick a benchmark case and run all 4 models.</div>
+        <div class="row">
+          <button id="btn-run" class="btn btn-primary">Run 4 Models (Ctrl+Enter)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-model cards -->
+    <div id="arena-cards" class="arena-grid"></div>
+
+    <!-- Ranking & AI Judge bar -->
+    <div id="rank-panel" class="card rank-bar" hidden>
+      <div class="row" style="flex:1 1 420px;">
+        <span id="rank-status" class="badge b-accent">Blind Mode — Slots A/B/C/D shuffled</span>
+        <input id="rank-note" class="field" placeholder="Optional note (e.g. 'A had the best word + natural phrase, C was slow')">
+      </div>
+      <div class="row">
+        <button id="btn-ai-judge" class="btn" title="Ask configured OpenRouter judge to blindly rank A/B/C/D">Auto-rank with AI</button>
+        <button id="btn-submit-rank" class="btn btn-accent">Submit Ranking &amp; Reveal Models</button>
+      </div>
+    </div>
+
+    <!-- Rankings summary for current round -->
+    <div id="round-judges" class="card stack" hidden></div>
+  </section>
+
+  <!-- TAB 2: LEADERBOARD & FINALIST -->
+  <section id="panel-board" class="stack" hidden>
+    <div id="kpi-strip" class="kpi-grid"></div>
+
+    <div class="card stack">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2>4-Model Finalist Scoreboard</h2>
+          <p class="muted">Weighted score = 80% Quality (55% Human Borda + 45% AI-Agent Borda) + 20% CPU Speed (50ms target)</p>
+        </div>
+        <button id="btn-refresh-lb" class="btn btn-sm">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Finalist Score</th>
+              <th>Human Borda (Wins)</th>
+              <th>AI-Agent Borda (Wins)</th>
+              <th>Latency (Prefill + Decode)</th>
+              <th>Gate Pass</th>
+              <th>Target Top-1</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <div>
+        <h3>Latency vs Quality (50ms CPU Budget)</h3>
+        <p class="muted">Top-left is ideal: high finalist quality score under the 50 ms/keystroke laptop budget.</p>
+      </div>
+      <div id="scatter-box" class="scatter-wrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ROUND HISTORY -->
+  <section id="panel-history" class="stack" hidden>
+    <div class="card stack">
+      <div class="row" style="justify-content: space-between;">
+        <h2>Recent Evaluation Rounds</h2>
+        <button id="btn-refresh-hist" class="btn btn-sm">Refresh</button>
+      </div>
+      <div id="history-list" class="stack"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const TOKEN = params.get("t") || "";
+  if (TOKEN) history.replaceState(null, "", location.pathname);
+
+  const state = {
+    mode: "playground",
+    cases: [],
+    caseIdx: 0,
+    round: null,
+    slotRanks: {},
+    openrouterAvailable: false,
+    liveTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showBanner(msg, kind = "ok") {
+    const el = $("status-banner");
+    el.textContent = msg;
+    el.className = "banner " + kind;
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.hidden = true; }, 5000);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { "x-completionist-token": TOKEN };
+    if (opts.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    const resp = await fetch(path, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    return data;
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+      ["panel-arena", "panel-board", "panel-history"].forEach((id) => {
+        $(id).hidden = id !== tab.dataset.panel;
+      });
+      if (tab.dataset.panel === "panel-board") loadLeaderboard();
+      if (tab.dataset.panel === "panel-history") loadHistory();
+    });
+  });
+
+  // Mode toggle
+  function setMode(mode) {
+    state.mode = mode;
+    $("mode-playground").setAttribute("aria-pressed", String(mode === "playground"));
+    $("mode-benchmark").setAttribute("aria-pressed", String(mode === "benchmark"));
+    $("bench-controls").hidden = mode !== "benchmark";
+    if (mode === "benchmark" && state.cases.length) applyCase(state.caseIdx);
+  }
+  $("mode-playground").addEventListener("click", () => setMode("playground"));
+  $("mode-benchmark").addEventListener("click", () => setMode("benchmark"));
+
+  async function loadCases() {
+    const s = $("case-set").value;
+    const data = await api(`/api/test/cases?set=${encodeURIComponent(s)}&limit=80`);
+    state.cases = data.cases || [];
+    state.caseIdx = 0;
+    if (state.mode === "benchmark" && state.cases.length) applyCase(0);
+  }
+
+  function applyCase(idx) {
+    if (!state.cases.length) return;
+    state.caseIdx = (idx + state.cases.length) % state.cases.length;
+    const c = state.cases[state.caseIdx];
+    $("case-counter").textContent = `${state.caseIdx + 1} / ${state.cases.length}`;
+    $("case-meta").textContent = `${c.id} · ${c.set}`;
+    $("case-target").textContent = `target: ${c.target_word}`;
+    $("case-target").hidden = true; // stays hidden until revealed
+    $("prompt-input").value = `${c.ctx.trimEnd()} ${c.prefix}`;
+  }
+
+  $("case-set").addEventListener("change", loadCases);
+  $("case-prev").addEventListener("click", () => applyCase(state.caseIdx - 1));
+  $("case-next").addEventListener("click", () => applyCase(state.caseIdx + 1));
+
+  // Run 4 models
+  async function runModels() {
+    const prompt = $("prompt-input").value;
+    if (!prompt.trim()) return;
+    const btn = $("btn-run");
+    btn.disabled = true;
+    btn.textContent = "Running 4 models…";
+    try {
+      const tauRaw = $("tau-input").value.trim();
+      const body = { prompt, source: state.mode };
+      if (tauRaw !== "") body.tau = parseFloat(tauRaw);
+      if (state.mode === "benchmark" && state.cases[state.caseIdx]) {
+        const c = state.cases[state.caseIdx];
+        body.case_id = c.id;
+        body.case_set = c.set;
+        body.target_word = c.target_word;
+      }
+      const round = await api("/api/test/run", { method: "POST", body });
+      state.round = round;
+      state.slotRanks = {};
+      $("rank-note").value = "";
+      renderRound();
+    } catch (err) {
+      showBanner(err.message, "bad");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run 4 Models (Ctrl+Enter)";
+    }
+  }
+
+  $("btn-run").addEventListener("click", runModels);
+  $("prompt-input").addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      runModels();
+    }
+  });
+  $("prompt-input").addEventListener("input", () => {
+    if (!$("live-toggle").checked) return;
+    clearTimeout(state.liveTimer);
+    state.liveTimer = setTimeout(runModels, 500);
+  });
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderRound() {
+    const rd = state.round;
+    if (!rd) return;
+
+    const tail = rd.prompt.slice(-110);
+    const pref = rd.prefix || "";
+    const ctxPart = pref ? tail.slice(0, tail.length - pref.length) : tail;
+    $("context-inspect").innerHTML = `Round <span class="mono">#${rd.id}</span> · Context: ${esc(ctxPart)}<strong>${esc(pref)}</strong>${rd.revealed && rd.target_word ? ` · <span class="badge b-accent">target: ${esc(rd.target_word)}</span>` : ""}`;
+    if (rd.revealed && rd.target_word) $("case-target").hidden = false;
+
+    const grid = $("arena-cards");
+    grid.innerHTML = "";
+    const maxLat = Math.max(80, ...rd.slots.map((s) => s.trace.total_ms || 0));
+
+    rd.slots.forEach((s) => {
+      const tr = s.trace || {};
+      const tau = Number(tr.tau ?? 0.48);
+      const tauPct = Math.max(0, Math.min(100, tau * 100));
+      const rank = state.slotRanks[s.slot] || 0;
+      const card = document.createElement("article");
+      card.className = "card slot-card" + (rank === 1 ? " rank-1" : "");
+
+      const titleHtml = rd.revealed
+        ? `<div class="slot-title"><span class="slot-letter">${esc(s.slot)}</span><div><strong>${esc(s.model_name || s.model_slug)}</strong><div class="muted mono" style="font-size:.74rem;">${esc(s.model_slug)}</div></div></div>`
+        : `<div class="slot-title"><span class="slot-letter">${esc(s.slot)}</span><div><strong>Model ${esc(s.slot)}</strong><div class="muted" style="font-size:.74rem;">Hidden until ranked</div></div></div>`;
+
+      const pillsHtml = [1, 2, 3, 4].map((r) =>
+        `<button class="rank-pill" data-slot="${esc(s.slot)}" data-rank="${r}" aria-pressed="${rank === r}">${r}</button>`
+      ).join("");
+
+      const words = tr.words || [];
+      const wordsHtml = words.length
+        ? words.map((w) => {
+            const pct = Math.max(2, Math.min(100, (w.prob || 0) * 100));
+            const pLen = (rd.prefix || "").length;
+            const prefTxt = w.word.slice(0, pLen);
+            const compTxt = w.word.slice(pLen);
+            return `<div class="cand-row">
+              <div class="cand-word" title="${esc(w.word)}"><span class="pref">${esc(prefTxt)}</span><span class="comp">${esc(compTxt)}</span></div>
+              <div class="bar-track">
+                <div class="bar-fill ${w.passed_gate ? "pass" : "gated"}" style="width:${pct.toFixed(1)}%"></div>
+                <div class="tau-line" style="left:${tauPct.toFixed(1)}%" title="tau=${tau}"></div>
+              </div>
+              <span class="mono" style="font-size:.78rem; text-align:right;">${(w.prob * 100).toFixed(0)}%</span>
+              <span class="badge ${w.passed_gate ? "b-ok" : "b-neutral"}" style="justify-content:center;">${w.passed_gate ? `+${w.savings}k` : "gated"}</span>
+            </div>`;
+          }).join("")
+        : `<div class="muted">No prefix-matching candidates${tr.error ? ` (${esc(tr.error)})` : ""}</div>`;
+
+      const ph = tr.phrase || {};
+      const chipsHtml = (ph.tokens || []).map((t) =>
+        `<span class="tok-chip">${esc(t.text)}<span class="tp">${Math.round((t.prob || 0) * 100)}%</span></span>`
+      ).join("");
+
+      const prefillW = ((tr.prefill_ms || 0) / maxLat) * 100;
+      const decodeW = ((tr.decode_ms || 0) / maxLat) * 100;
+      const latClass = (tr.total_ms || 0) <= 50 ? "b-ok" : (tr.total_ms || 0) <= 120 ? "b-warn" : "b-bad";
+
+      card.innerHTML = `
+        <div class="slot-head">
+          ${titleHtml}
+          <div class="rank-pills" role="group" aria-label="Rank slot ${esc(s.slot)}">${pillsHtml}</div>
+        </div>
+        <div class="lane">
+          <div class="lane-head">
+            <span>Word Candidates (tau=${tau.toFixed(2)})</span>
+            <span class="badge ${tr.gate_passed ? "b-ok" : "b-warn"}">${tr.gate_passed ? "GATE PASS" : "SUPPRESSED"}</span>
+          </div>
+          <div class="cand-list">${wordsHtml}</div>
+        </div>
+        <div class="lane">
+          <div class="lane-head">
+            <span>Short Phrase Continuation</span>
+            <span class="badge b-neutral">stop: ${esc(ph.stop_reason || "empty")}</span>
+          </div>
+          <div class="phrase-box">${ph.text ? esc(ph.text) : '<span class="muted">(no phrase)</span>'}</div>
+          ${chipsHtml ? `<div class="tok-chips">${chipsHtml}</div>` : ""}
+        </div>
+        <div class="stack" style="gap:6px;">
+          <div class="lat-bar" title="Prefill ${tr.prefill_ms}ms + Decode ${tr.decode_ms}ms">
+            <div class="lat-prefill" style="width:${prefillW.toFixed(1)}%"></div>
+            <div class="lat-decode" style="width:${decodeW.toFixed(1)}%"></div>
+          </div>
+          <div class="internals-meta mono">
+            <span>ctx ${tr.context_tokens || 0} tok · prefill ${Number(tr.prefill_ms || 0).toFixed(1)}ms · decode ${Number(tr.decode_ms || 0).toFixed(1)}ms</span>
+            <span class="badge ${latClass}">${Number(tr.total_ms || 0).toFixed(1)} ms</span>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll(".rank-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.slotRanks[btn.dataset.slot] = Number(btn.dataset.rank);
+        renderRound();
+      });
+    });
+
+    $("rank-panel").hidden = false;
+    $("rank-status").textContent = rd.revealed
+      ? "Models Revealed — you can still update your ranking"
+      : "Blind Mode — rank 1 (best) to 4 (worst), ties allowed";
+    $("btn-ai-judge").disabled = !state.openrouterAvailable;
+    if (!state.openrouterAvailable) {
+      $("btn-ai-judge").title = "No OpenRouter key in config.toml — coding agents can still rank via completionist-test CLI or /api/test/rank";
+    }
+
+    // Existing rankings on this round
+    const judgesEl = $("round-judges");
+    if (rd.rankings && rd.rankings.length) {
+      judgesEl.hidden = false;
+      judgesEl.innerHTML = `<h3>Recorded Rankings for Round #${rd.id}</h3>` + rd.rankings.map((rk) => {
+        const pairs = Object.entries(rk.slot_ranks).map(([sl, r]) => {
+          const who = rd.revealed && rd.slot_map ? `${sl} (${rd.slot_map[sl]})` : `Slot ${sl}`;
+          return `<span class="badge ${r === 1 ? "b-accent" : "b-neutral"}">#${r} ${esc(who)}</span>`;
+        }).join(" ");
+        return `<div class="row" style="justify-content:space-between; border-top:1px solid var(--line); padding-top:8px;">
+          <div class="row"><span class="badge ${rk.judge_type === "human" ? "b-ok" : "b-warn"}">${esc(rk.judge_id)}</span> ${pairs}</div>
+          ${rk.note ? `<span class="muted">${esc(rk.note)}</span>` : ""}
+        </div>`;
+      }).join("");
+    } else {
+      judgesEl.hidden = true;
+    }
+  }
+
+  $("btn-submit-rank").addEventListener("click", async () => {
+    const rd = state.round;
+    if (!rd) return;
+    const missing = rd.slots.map((s) => s.slot).filter((sl) => !state.slotRanks[sl]);
+    if (missing.length) {
+      showBanner(`Pick a rank (1-4) for slot(s): ${missing.join(", ")}`, "bad");
+      return;
+    }
+    try {
+      const res = await api("/api/test/rank", {
+        method: "POST",
+        body: {
+          round_id: rd.id,
+          slot_ranks: state.slotRanks,
+          judge_type: "human",
+          judge_id: "human",
+          note: $("rank-note").value,
+          reveal: true,
+        },
+      });
+      state.round = res.round;
+      renderRound();
+      renderLeaderboard(res.leaderboard);
+      showBanner("Ranking saved & models revealed!", "ok");
+    } catch (err) {
+      showBanner(err.message, "bad");
+    }
+  });
+
+  $("btn-ai-judge").addEventListener("click", async () => {
+    const rd = state.round;
+    if (!rd) return;
+    const btn = $("btn-ai-judge");
+    btn.disabled = true;
+    btn.textContent = "Judging…";
+    try {
+      const res = await api("/api/test/judge", { method: "POST", body: { round_id: rd.id } });
+      state.round = res.round;
+      renderRound();
+      renderLeaderboard(res.leaderboard);
+      showBanner("AI judge ranking saved!", "ok");
+    } catch (err) {
+      showBanner(err.message, "bad");
+    } finally {
+      btn.disabled = !state.openrouterAvailable;
+      btn.textContent = "Auto-rank with AI";
+    }
+  });
+
+  async function loadLeaderboard() {
+    try {
+      const lb = await api("/api/test/leaderboard");
+      renderLeaderboard(lb);
+    } catch (err) {
+      showBanner(err.message, "bad");
+    }
+  }
+
+  function renderLeaderboard(lb) {
+    if (!lb) return;
+    $("hdr-active").textContent = lb.active_model || "none";
+    const agree = lb.human_agent_agreement_pct != null ? `${lb.human_agent_agreement_pct}%` : "—";
+    $("kpi-strip").innerHTML = `
+      <div class="kpi"><div class="label">Total Rounds</div><div class="val num">${lb.total_rounds}</div></div>
+      <div class="kpi"><div class="label">Human Ranked</div><div class="val num">${lb.human_ranked_rounds}</div></div>
+      <div class="kpi"><div class="label">AI-Agent Ranked</div><div class="val num">${lb.agent_ranked_rounds}</div></div>
+      <div class="kpi"><div class="label">Human ↔ AI Agreement</div><div class="val num">${agree}</div></div>
+      <div class="kpi"><div class="label">Recommended Finalist</div><div class="val mono" style="font-size:1.05rem; color:var(--accent-ink);">${esc(lb.recommended_finalist || "—")}</div></div>
+    `;
+
+    const tbody = $("lb-body");
+    tbody.innerHTML = (lb.models || []).map((m) => {
+      const latBadge = m.latency_band === "fast" ? "b-ok" : m.latency_band === "ok" ? "b-warn" : m.latency_band === "slow" ? "b-bad" : "b-neutral";
+      const hTxt = m.human_borda != null ? `${m.human_borda} (${m.human_win_rate}% #1)` : "—";
+      const aTxt = m.agent_borda != null ? `${m.agent_borda} (${m.agent_win_rate}% #1)` : "—";
+      const tAcc = m.target_acc != null ? `${m.target_acc}%` : "—";
+      return `<tr>
+        <td>
+          <strong>${esc(m.name)}</strong>
+          <div class="muted mono" style="font-size:.75rem;">${esc(m.slug)} · ${m.params_m}M · tau=${m.tau}</div>
+          <div class="row" style="margin-top:4px; gap:4px;">
+            ${m.is_recommended_finalist ? '<span class="badge b-accent">RECOMMENDED FINALIST</span>' : ""}
+            ${m.is_active ? '<span class="badge b-ok">ACTIVE IN ENGINE</span>' : ""}
+          </div>
+        </td>
+        <td class="mono"><strong>${m.finalist_score}</strong> / 100</td>
+        <td class="mono">${hTxt}</td>
+        <td class="mono">${aTxt}</td>
+        <td class="mono"><span class="badge ${latBadge}">${m.mean_total_ms} ms</span><div class="muted" style="font-size:.72rem;">${m.mean_prefill_ms}p + ${m.mean_decode_ms}d</div></td>
+        <td class="mono">${m.gate_rate}%</td>
+        <td class="mono">${tAcc}</td>
+        <td><button class="btn btn-sm ${m.is_recommended_finalist ? "btn-primary" : ""}" data-promote="${esc(m.slug)}" ${m.is_active ? "disabled" : ""}>${m.is_active ? "Active" : "Promote"}</button></td>
+      </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("[data-promote]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.dataset.promote;
+        try {
+          const res = await api("/api/test/promote", {
+            method: "POST",
+            body: { model: slug, actor: "human", reason: "Promoted from /test leaderboard" },
+          });
+          renderLeaderboard(res.leaderboard);
+          showBanner(`Promoted ${slug} (tau=${res.tau}) to config.toml!`, "ok");
+        } catch (err) {
+          showBanner(err.message, "bad");
+        }
+      });
+    });
+
+    renderScatter(lb.models || []);
+  }
+
+  function renderScatter(models) {
+    const W = 680, H = 220, PAD = 38;
+    const maxX = Math.max(100, ...models.map((m) => m.mean_total_ms || 0)) * 1.15;
+    const xOf = (ms) => PAD + (Math.min(ms, maxX) / maxX) * (W - PAD * 2);
+    const yOf = (sc) => H - PAD - (Math.max(0, Math.min(100, sc)) / 100) * (H - PAD * 2);
+    const colors = ["var(--hw-engine)", "var(--hw-tooling)", "var(--hw-tsf)", "var(--hw-browser)"];
+    const x50 = xOf(50);
+
+    const pts = models.map((m, i) => {
+      const cx = xOf(m.mean_total_ms || 0);
+      const cy = yOf(m.finalist_score || 0);
+      const col = m.is_recommended_finalist ? "var(--accent)" : colors[i % colors.length];
+      return `<g>
+        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${m.is_recommended_finalist ? 9 : 7}" fill="${col}" stroke="var(--surface)" stroke-width="2"></circle>
+        <text x="${(cx + 11).toFixed(1)}" y="${(cy + 4).toFixed(1)}" font-size="11" font-family="var(--mono)" fill="var(--ink)">${esc(m.slug)} (${m.finalist_score})</text>
+      </g>`;
+    }).join("");
+
+    $("scatter-box").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:${W}px; height:auto; display:block;">
+      <line x1="${PAD}" y1="${H - PAD}" x2="${W - PAD}" y2="${H - PAD}" stroke="var(--line-strong)"/>
+      <line x1="${PAD}" y1="${PAD}" x2="${PAD}" y2="${H - PAD}" stroke="var(--line-strong)"/>
+      <line x1="${x50.toFixed(1)}" y1="${PAD}" x2="${x50.toFixed(1)}" y2="${H - PAD}" stroke="var(--accent)" stroke-dasharray="4 4"/>
+      <text x="${(x50 + 4).toFixed(1)}" y="${PAD + 11}" font-size="10" font-family="var(--mono)" fill="var(--accent-ink)">50ms target</text>
+      <text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">Mean CPU Latency (ms) — lower is better</text>
+      <text x="12" y="${H / 2}" transform="rotate(-90 12 ${H / 2})" text-anchor="middle" font-size="11" fill="var(--muted)">Finalist Score</text>
+      ${pts}
+    </svg>`;
+  }
+
+  async function loadHistory() {
+    try {
+      const data = await api("/api/test/rounds?limit=30");
+      const list = $("history-list");
+      const rounds = data.rounds || [];
+      if (!rounds.length) {
+        list.innerHTML = `<p class="muted">No rounds recorded yet.</p>`;
+        return;
+      }
+      list.innerHTML = rounds.map((r) => `
+        <div class="history-row" data-round-id="${r.id}">
+          <div style="min-width:0;">
+            <div class="mono" style="font-size:.82rem;"><strong>#${r.id}</strong> · ${esc(r.source)}${r.case_set ? ` (${esc(r.case_set)})` : ""}${r.target_word ? ` · target: ${esc(r.target_word)}` : ""}</div>
+            <div class="muted" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:680px;">${esc(r.prompt)}</div>
+          </div>
+          <div class="row">
+            ${r.human_ranked ? '<span class="badge b-ok">Human</span>' : '<span class="badge b-neutral">Unranked</span>'}
+            ${r.agent_ranked ? '<span class="badge b-warn">AI Agent</span>' : ""}
+          </div>
+        </div>
+      `).join("");
+      list.querySelectorAll("[data-round-id]").forEach((row) => {
+        row.addEventListener("click", async () => {
+          const rd = await api(`/api/test/rounds/${row.dataset.roundId}`);
+          state.round = rd;
+          state.slotRanks = {};
+          const humanRk = (rd.rankings || []).find((x) => x.judge_type === "human");
+          if (humanRk) state.slotRanks = { ...humanRk.slot_ranks };
+          renderRound();
+          $("tab-arena").click();
+        });
+      });
+    } catch (err) {
+      showBanner(err.message, "bad");
+    }
+  }
+
+  $("btn-refresh-lb").addEventListener("click", loadLeaderboard);
+  $("btn-refresh-hist").addEventListener("click", loadHistory);
+
+  async function init() {
+    try {
+      const st = await api("/api/test/status");
+      state.openrouterAvailable = Boolean(st.openrouter_judge_available);
+      renderLeaderboard(st.leaderboard);
+      await loadCases();
+      if (state.cases.length) {
+        const first = state.cases[0];
+        $("prompt-input").value = `${first.ctx.trimEnd()} ${first.prefix}`;
+      }
+    } catch (err) {
+      showBanner(`Could not connect to /api/test/status: ${err.message}`, "bad");
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>

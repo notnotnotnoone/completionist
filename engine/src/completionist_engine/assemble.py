@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from completionist_engine.brain import LocalBrain
 from completionist_engine.config import Config
 from completionist_engine.counts import NO_COUNTS, Counts
 from completionist_engine.engine import Engine
@@ -30,6 +31,7 @@ class Assembled:
     ngrams: NgramTable | None
     phrases: PhraseService | None = None
     metrics: Metrics | None = None
+    brain: LocalBrain | None = None
 
     def flush(self) -> None:
         """Save what's been learned and counted (called every few seconds and on exit)."""
@@ -50,6 +52,8 @@ class Assembled:
             self.metrics.close()
         if self.ngrams is not None:
             self.ngrams.close()
+        if self.brain is not None:
+            self.brain.close()
 
 
 def assemble_engine(
@@ -73,8 +77,9 @@ def assemble_engine(
                              tense_forms=load_tense_forms())
     metrics = Metrics(config.data_dir / METRICS_FILE)
     phrases = _phrase_service(config, metrics)
-    engine = Engine(completer, config, personal=personal, phrases=phrases, metrics=metrics)
-    return Assembled(engine, personal, ngrams, phrases, metrics)
+    brain = _local_brain(config)
+    engine = Engine(completer, config, personal=personal, phrases=phrases, metrics=metrics, brain=brain)
+    return Assembled(engine, personal, ngrams, phrases, metrics, brain)
 
 
 class _WhileLearning:
@@ -110,3 +115,21 @@ def _phrase_service(config: Config, metrics: Metrics) -> PhraseService | None:
     else:
         logger.info("phrases off: add your key as api_key under [phrase] in the config file to turn them on")
     return service
+
+
+def _local_brain(config: Config) -> LocalBrain | None:
+    if not config.brain.enabled:
+        return None
+    brain = LocalBrain(
+        config.data_dir,
+        models_dir=config.brain.models_dir,
+        active_model=config.brain.model,
+        tau=config.brain.tau,
+        max_phrase_words=config.brain.max_phrase_words,
+        threads=config.brain.threads,
+    )
+    if brain.available:
+        logger.info("local brain on: %s (tau=%.2f)", brain.active_slug, config.brain.tau)
+    else:
+        logger.info("local brain standby: no packaged GGUF models found under %s", config.data_dir / "models")
+    return brain

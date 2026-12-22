@@ -2,7 +2,7 @@ window.COMPLETIONIST_ROADMAP = {
   "schema": 4,
   "project": "Completionist",
   "tagline": "System-wide, VS Code-style English autocomplete for Windows",
-  "updated": "2026-11-30",
+  "updated": "2026-12-21",
   "prd": "https://github.com/notnotnotnoone/completionist/issues/1",
   "repo": "https://github.com/notnotnotnoone/completionist",
   "now": "Building toward 2.0.0: nine native desktop stages plus the viewer and scope tracks. Live soft-glass feasibility is next. Latest recorded shipped release is 1.1.14; tense-aware ranking targets 2.1.0 and the browser client targets 3.0.0.",
@@ -1011,6 +1011,25 @@ window.COMPLETIONIST_ROADMAP = {
       "text": "2.0.0 was marked shipped before anyone saw it running, and the first real-app check on 2026-10-05 failed: Notepad showed the old opaque fallback popup in a green skin, not the glass renderer, and the fallback itself did not match the approved browser prototype. This release fixes that honestly. First the plain in-app popup is redrawn to match the prototype: a soft pink AI strip with its label, the typed text clearly visible, a space between the typed word and the phrase, small right-aligned origin pills, a shortcut footer and a tighter box. Then the glass renderer, which is already built and running but never takes over, is traced and fixed so it actually draws the popup and the corner dock, with text that stays readable over busy backgrounds and no garbled characters. Each step ends with a build the owner looks at in real apps, and nothing is called done until the owner has seen it on screen."
     },
     {
+      "version": "2.3.0",
+      "status": "planned",
+      "title": "Local AI brain and /test model arena",
+      "highways": [
+        "engine",
+        "tooling"
+      ],
+      "text": "Bring the fine-tuned completionist-brain language models directly into Completionist as a local, brain-first replacement for n-gram word ranking and cloud OpenRouter short phrases. All four fine-tuned finalists (SmolLM2-360M, Qwen2.5-0.5B, Qwen3-0.6B-Base, and LFM2.5-230M) are packaged into quantized GGUF weights for fast CPU inference on a laptop without GPU hardware. Alongside the engine integration, a local /test arena on the viewer server and standalone CLI lets both the owner and an AI agent inspect live internals, compare next-word and short-phrase outputs across all four models blindly, rank candidates with ties, track leaderboard agreement, and promote the winning finalist directly into config.toml with hot reload."
+    },
+    {
+      "version": "2.4.0",
+      "status": "planned",
+      "title": "Better local phrases",
+      "highways": [
+        "engine"
+      ],
+      "text": "Upgrade local short-phrase generation beyond the initial brain-first baseline so multi-word continuations feel natural, well-paced, and context-aware across casual chat, email, and longer writing. This release focuses on phrase-specific fine-tuning or distillation, sharper stopping criteria so suggestions end cleanly at clause boundaries instead of trailing off, better calibration of phrase confidence thresholds, and smoother streaming cadence into the popup while staying within the local CPU latency budget."
+    },
+    {
       "version": "3.0.0",
       "status": "planned",
       "title": "Autocomplete in the browser",
@@ -1304,6 +1323,14 @@ window.COMPLETIONIST_ROADMAP = {
     }
   ],
   "log": [
+    {
+      "date": "2026-12-21",
+      "text": "Implemented 2.3.0 local GGUF brain integration and /test 4-model visualization and blind ranking arena on branch feat/local-brain-test-arena."
+    },
+    {
+      "date": "2026-12-21",
+      "text": "Added 2.3.0 (Local AI brain and /test model arena) and 2.4.0 (Better local phrases) with Superpowers spec and plan."
+    },
     {
       "date": "2026-11-30",
       "text": "Repo tidy: moved CONTEXT.md to docs/agents/, added the MIT license, and pointed PRD and repo links at completionist instead of the old typer name."
@@ -2551,6 +2578,18 @@ window.COMPLETIONIST_ROADMAP = {
       "title": "Glass popup that matches the prototype",
       "goal": "Make what the owner actually sees while typing look like the approved V2 prototype, first in the plain popup and then as real glass.",
       "done_when": "In Notepad and Chrome the owner sees the glass popup and corner dock drawn by the renderer, matching the prototype's layout, with readable text in light and dark; the plain fallback popup matches the same layout; the owner has confirmed both on screen.",
+      "scope": "medium"
+    },
+    "2.3.0": {
+      "title": "Local AI brain and /test model arena",
+      "goal": "Run the fine-tuned completionist-brain GGUF models locally as a brain-first word and short-phrase engine, and ship a /test arena where human and AI-agent blind rankings pick and promote the finalist.",
+      "done_when": "All four fine-tuned models run as quantized GGUF on CPU, brain-first word and short-phrase completion passes pytest and works in the engine, /test renders all four visualizations with blind human and AI-agent ranking, and promoting a finalist updates config.toml.",
+      "scope": "large"
+    },
+    "2.4.0": {
+      "title": "Better local phrases",
+      "goal": "Improve local multi-word phrase quality, stopping boundaries, and calibration beyond the initial 2.3.0 brain-first short phrases.",
+      "done_when": "Local phrase continuations pass real-app quality checks with clean clause boundaries and calibrated confidence gating.",
       "scope": "medium"
     }
   },
@@ -4913,6 +4952,103 @@ window.COMPLETIONIST_ROADMAP = {
       ],
       "notes": "Discovered during glass merge verification on 2026-10-06: 655 engine tests pass; existing fuzzy pipe p95 test fails at 27.58 ms in full suite and 17.89 ms alone after renderer build finished. Engine tree is unchanged from main. Investigate performance/environment without weakening the assertion.",
       "label": "Fuzzy pipe latency"
+    },
+    {
+      "id": "brain-gguf-package",
+      "title": "Convert all four fine-tuned completionist-brain models to quantized GGUF in LOCALAPPDATA",
+      "label": "GGUF model packaging",
+      "status": "done",
+      "area": "data",
+      "targetRelease": "2.3.0",
+      "stories": [
+        1
+      ],
+      "stage": 1,
+      "notes": "Converted smollm2-360m, qwen2.5-0.5b, qwen3-0.6b-base, and lfm2.5-230m to Q4_K_M GGUF in LOCALAPPDATA/Completionist/models/ via completionist-brain/package/convert_gguf.py.",
+      "completed": "2026-12-21",
+      "refs": [
+        "feat/local-brain-test-arena"
+      ]
+    },
+    {
+      "id": "brain-local-inference",
+      "title": "Build local GGUF brain inference module with constrained prefix word search, short phrases, and trace telemetry",
+      "label": "Local GGUF brain",
+      "status": "done",
+      "area": "engine",
+      "targetRelease": "2.3.0",
+      "stories": [
+        1
+      ],
+      "stage": 2,
+      "completed": "2026-12-21",
+      "notes": "Built engine/src/completionist_engine/brain.py with word-boundary constrained prefix search, short phrase continuation, tau gate, and prefill/decode telemetry; pytest verified.",
+      "refs": [
+        "feat/local-brain-test-arena"
+      ]
+    },
+    {
+      "id": "brain-engine-integration",
+      "title": "Wire brain-first word and short-phrase replacement into Completionist engine and config hot reload",
+      "label": "Brain-first engine",
+      "status": "done",
+      "area": "engine",
+      "targetRelease": "2.3.0",
+      "stories": [
+        1
+      ],
+      "stage": 3,
+      "completed": "2026-12-21",
+      "notes": "Wired brain-first word and short-phrase replacement into engine.py, config.py, settings.py, and assemble.py with hot-reload; pytest verified. IRL app check pending.",
+      "refs": [
+        "feat/local-brain-test-arena"
+      ]
+    },
+    {
+      "id": "test-arena-backend-cli",
+      "title": "Build /test arena SQLite store, blind A/B/C/D API, AI-agent CLI, OpenRouter judge, and finalist promotion",
+      "label": "Arena API and CLI",
+      "status": "done",
+      "area": "viewer",
+      "targetRelease": "2.3.0",
+      "stories": [
+        1
+      ],
+      "stage": 4,
+      "completed": "2026-12-21",
+      "notes": "Built arena.py (SQLite store, blind A/B/C/D rounds, human+AI Borda/finalist scoring, OpenRouter judge, promote), test_cli.py, and /api/test/* routes in viewer.py; pytest verified.",
+      "refs": [
+        "feat/local-brain-test-arena"
+      ]
+    },
+    {
+      "id": "test-arena-ui",
+      "title": "Build Evergreen /test web UI with live internals, leaderboard, word/phrase split, playground/stepper, and blind ranking",
+      "label": "Arena /test UI",
+      "status": "done",
+      "area": "viewer",
+      "targetRelease": "2.3.0",
+      "stories": [
+        1
+      ],
+      "stage": 5,
+      "completed": "2026-12-21",
+      "notes": "Built Evergreen /test web UI (test.html) with live internals, 4-model leaderboard + scatter plot, word/phrase lanes, live playground + benchmark stepper, blind ranking, and promote button.",
+      "refs": [
+        "feat/local-brain-test-arena"
+      ]
+    },
+    {
+      "id": "better-local-phrases",
+      "title": "Improve local multi-word phrase quality, clause-boundary stopping, and calibration",
+      "label": "Better local phrases",
+      "status": "todo",
+      "area": "engine",
+      "targetRelease": "2.4.0",
+      "stories": [
+        1
+      ],
+      "stage": 1
     }
   ]
 };
