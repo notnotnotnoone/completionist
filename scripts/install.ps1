@@ -7,8 +7,9 @@
 #   4. adds the Completionist keyboard to your English language(s)
 #   5. adds a logon task that starts the engine (tray icon, no console window) and starts it now
 # Safe to run again. Undo with .\scripts\uninstall.ps1.
-# Options: -SkipBuild (reuse tip\out\CompletionistTip.dll), -NoKeyboard (don't touch language settings), -NoStartup (no logon task).
-param([switch]$SkipBuild, [switch]$NoKeyboard, [switch]$NoStartup)
+# Options: -SkipBuild (reuse tip\out\CompletionistTip.dll), -NoKeyboard (don't touch language settings), -NoStartup (no logon task),
+#          -WithBrain (also download the local Llama model, about 300 MB: runs scripts\install-brain.ps1).
+param([switch]$SkipBuild, [switch]$NoKeyboard, [switch]$NoStartup, [switch]$WithBrain)
 $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
@@ -106,6 +107,11 @@ if (-not $NoStartup) {
     "Engine will start when you log on."
 }
 
+if ($WithBrain) {
+    Step "Local Llama model"
+    & (Join-Path $PSScriptRoot "install-brain.ps1")
+}
+
 Step "Starting the engine"
 Start-Process -FilePath $pythonw -ArgumentList "-m", "completionist_engine" -WorkingDirectory $engine
 Write-Host @"
@@ -114,6 +120,7 @@ Completionist is installed.
   - The tray icon (bottom right, maybe under ^) pauses/resumes it, shows stats and opens the settings file.
   - Switch to the Completionist keyboard with Win+Space, then type in any app. Restart apps that were open.
   - Phrases need an API key: tray menu > Open settings file, then add  api_key = "your key"  under [phrase]  (applies within a couple of seconds)
+  - The local Llama model is an extra download: .\scripts\install-brain.ps1 (or re-run this with -WithBrain)
   - Word ranking gets better with the n-gram file:  cd engine; uv run completionist-build-ngrams --help
   - Logs and data live in $env:LOCALAPPDATA\Completionist
 "@
