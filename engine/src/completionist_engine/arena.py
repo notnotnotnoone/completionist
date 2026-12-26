@@ -49,7 +49,6 @@ def load_benchmark_cases(targets_path: Path | None = None, limit: int = 80) -> l
     candidates = [
         targets_path,
         Path(__file__).resolve().parents[4] / "completionist-brain" / "targets.json",
-        Path("c:/projects/Experiments/completionist-brain/targets.json"),
     ]
     found: Path | None = None
     for cand in candidates:
@@ -365,7 +364,7 @@ class ArenaService:
     ) -> dict[str, Any]:
         specs = self.brain.models
         if not specs:
-            raise RuntimeError("No packaged GGUF models found. Run completionist-brain/package/convert_gguf.py first.")
+            raise RuntimeError("No packaged GGUF models found. Run scripts/install-brain.ps1 first.")
 
         prefix = current_word(prompt)
         traces: dict[str, dict[str, Any]] = {}

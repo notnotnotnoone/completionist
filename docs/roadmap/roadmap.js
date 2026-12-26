@@ -2,7 +2,7 @@ window.COMPLETIONIST_ROADMAP = {
   "schema": 4,
   "project": "Completionist",
   "tagline": "System-wide, VS Code-style English autocomplete for Windows",
-  "updated": "2026-12-21",
+  "updated": "2026-12-26",
   "prd": "https://github.com/notnotnotnoone/completionist/issues/1",
   "repo": "https://github.com/notnotnotnoone/completionist",
   "now": "Building toward 2.0.0: nine native desktop stages plus the viewer and scope tracks. Live soft-glass feasibility is next. Latest recorded shipped release is 1.1.14; tense-aware ranking targets 2.1.0 and the browser client targets 3.0.0.",
@@ -1323,6 +1323,10 @@ window.COMPLETIONIST_ROADMAP = {
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "Release prebuilt-2026-12-26: install-brain.ps1 downloads the pinned llama.cpp b13595 CPU build and the smollm2-360m GGUF with SHA-256 checks; README documents the local Llama model; the renderer was rebuilt from main (DLL unchanged); arena no longer looks in a developer path."
+    },
     {
       "date": "2026-12-21",
       "text": "Implemented 2.3.0 local GGUF brain integration and /test 4-model visualization and blind ranking arena on branch feat/local-brain-test-arena."

@@ -18,10 +18,10 @@
 
 ---
 
-**Completionist** is a native Windows Text Services Framework (TSF) text service paired with a local Python ranking engine. As you type in any standard Windows text field, a lightweight glass suggestion list opens at your caret — ranked by English frequency, local n-gram context, and your own typing habits, with optional AI phrase continuation in grey text above the list.
+**Completionist** is a native Windows Text Services Framework (TSF) text service paired with a local Python ranking engine. As you type in any standard Windows text field, a lightweight glass suggestion list opens at your caret — ranked first by a small fine-tuned Llama model that runs on your PC (optional download), then by English frequency, local n-gram context, and your own typing habits. Short phrases appear in grey text above the list, from the local model or, optionally, a cloud provider.
 
 > [!NOTE]
-> The core experience is the local **word picker** (zero API keys, offline). Optional phrase continuation is a secondary feature. See [issue #1 (PRD)](https://github.com/notnotnotnoone/completionist/issues/1) for the full behavioral spec.
+> The core experience is the local **word picker** (zero API keys, offline), now with an optional local Llama model on top. Cloud phrase continuation is a separate, optional feature. See [issue #1 (PRD)](https://github.com/notnotnotnoone/completionist/issues/1) for the full behavioral spec.
 
 ---
 
@@ -41,7 +41,7 @@ Rendered by the shipping DirectWrite & glass pipeline in dark mode:
 
 ### Option A: Prebuilt binaries *(recommended)*
 
-1. Download `CompletionistTip.dll` and `CompletionistRenderer.exe` from the [latest prebuilt release](https://github.com/notnotnotnoone/completionist/releases/tag/prebuilt-2026-12-12) and drop them into `tip\out\` inside your clone.
+1. Download `CompletionistTip.dll` and `CompletionistRenderer.exe` from the [latest prebuilt release](https://github.com/notnotnotnoone/completionist/releases/tag/prebuilt-2026-12-26) and drop them into `tip\out\` inside your clone.
 2. Run the installer:
 
 ```powershell
@@ -51,13 +51,14 @@ Rendered by the shipping DirectWrite & glass pipeline in dark mode:
 The script installs Python dependencies with `uv`, registers the TSF DLL (one UAC prompt), adds the Completionist keyboard to your English language list, sets up the logon task, and starts the engine.
 
 3. Press **`Win + Space`** to switch to the Completionist keyboard and start typing. *(Restart any already-open apps so they load the newly registered DLL.)*
+4. *(Optional, recommended)* Add the local Llama model, see [Local Llama model](#local-llama-model) below. It is one more command: `.\scripts\install-brain.ps1`.
 
 <details>
-<summary><strong>SHA-256 checksums</strong> (<code>prebuilt-2026-12-12</code>) & uninstall command</summary>
+<summary><strong>SHA-256 checksums</strong> (<code>prebuilt-2026-12-26</code>) & uninstall command</summary>
 
 ```text
 CompletionistTip.dll       D3B2A1A6335E924E81F42EBF3DC3B98A9838535BDCAD30940A09DEA841C36086
-CompletionistRenderer.exe  FBBCA930B31C8444623575127743953035072A2FA4DB7CE3AB1D4D6AFDA8D7FC
+CompletionistRenderer.exe  395EE360E5E8C85967D69A6D3CA602F442132D37AD5BC0898EFAE85B77733020
 ```
 
 If reinstalling while the engine is running, close it from the tray icon first. The installer snapshots the previous DLL/renderer to `tip\out\rollback` and restores them automatically if registration fails.
@@ -77,7 +78,34 @@ Requires **Visual Studio 2022 Build Tools** (*Desktop development with C++* + Wi
 .\scripts\install.ps1
 ```
 
-Optional flags: `-SkipBuild`, `-NoKeyboard`, `-NoStartup`. See [`tip/README.md`](tip/README.md) for C++ build details.
+Optional flags: `-SkipBuild`, `-NoKeyboard`, `-NoStartup`, `-WithBrain` (also installs the local Llama model). See [`tip/README.md`](tip/README.md) for C++ build details.
+
+---
+
+## Local Llama model
+
+Completionist can use a small language model that runs entirely on your PC. It is a fine-tuned [SmolLM2-360M](https://huggingface.co/notnotnotnoone/completionist-brain) (4-bit, run with [llama.cpp](https://github.com/ggml-org/llama.cpp) on the CPU). No API key, no account, and your text never leaves the machine.
+
+**What it does**
+- **Words:** it is the first ranking layer. When it is confident about the word you are typing, its words lead the list. The vocabulary, n-gram context and your personal habits fill the remaining rows (and take over completely when the model is unsure).
+- **Local phrases:** it also suggests the next few words in grey, with no cloud provider involved. A cloud phrase (OpenRouter key) is still available if you set one up.
+
+**Install it** (after the steps above, in the same checkout):
+
+```powershell
+.\scripts\install-brain.ps1          # or: .\scripts\install.ps1 -SkipBuild -WithBrain
+```
+
+Then restart the engine (tray icon, **Quit Completionist**, then start it again, or sign out and back in). The script downloads two files, each from a pinned version and checked against a SHA-256 hash before it is used. Nothing is installed if a check fails.
+
+| File | Size | Source | Where it goes (`%LOCALAPPDATA%\Completionist`) |
+|---|---|---|---|
+| `llama-server.exe` and its libraries (llama.cpp `b13595`, CPU build) | about 28 MB download, 70 MB on disk | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13595) | `runtime\llamain\` |
+| `smollm2-360m.gguf` (Q4_K_M) | 271 MB | [Hugging Face](https://huggingface.co/notnotnotnoone/completionist-brain) | `models\` |
+
+In total, plan for about 340 MB of disk (the download is cleaned up afterwards). The model loads on the first suggestion, which took about two seconds on the test PC; later ones were well under a second.
+
+If a file is missing or the model cannot start, Completionist quietly keeps working with the dictionary. To turn the model off, add `enabled = false` under `[brain]` in `config.toml`. If you moved the data folder with `[data] dir`, run the script with `-DataDir "yourolder"`.
 
 ---
 
@@ -105,7 +133,8 @@ The **system tray icon** lets you pause/resume, open config & logs, check saved 
 
 1. **Thin C++ TSF Layer (`tip/CompletionistTip.dll`)** — Hooks into Windows' native Input Method channel for caret geometry, surrounding text, and key routing. Pipe I/O runs on a worker thread so host apps never block; if the engine stops, the DLL stays silent and reconnects automatically.
 2. **Named Pipe (`\\.\pipe\completionist-engine`)** — Length-prefixed UTF-8 JSON (4-byte LE header, 1 MB cap) with same-user verification.
-3. **Python Engine (`engine/`)** — Ranks words using three layered signals:
+3. **Python Engine (`engine/`)** — Ranks words using layered signals:
+   - **Local Llama model:** *(optional)* when it is confident, its words come first and it can add a short grey phrase.
    - **Base vocabulary:** ~146k English words from `wordfreq` with Zipf frequency scores.
    - **Local context:** optional `ngrams.sqlite` (WikiText-103 bigrams/trigrams) so `I'd like to` ranks `know` above `knowledge`.
    - **Personal habits:** `personal.sqlite` boosts words and pairs you actually type. Custom words (names, slang) join after 3 deliberate typings — never from pasted text.
@@ -116,7 +145,7 @@ The **system tray icon** lets you pause/resume, open config & logs, check saved 
 
 - **Silent where it should be:** automatically disabled in password, URL, email, and number fields, as well as code editors and terminals — nothing is shown, sent, or learned.
 - **Counts, not sentences:** local stores track word/pair frequencies and timings, never full sentences or clipboard pastes.
-- **Offline by default:** text only leaves your PC if you explicitly configure an OpenRouter key for optional phrase continuation (and only in allowlisted apps or on `Ctrl + Space`).
+- **Offline by default:** text only leaves your PC if you explicitly configure an OpenRouter key for optional phrase continuation (and only in allowlisted apps or on `Ctrl + Space`). The local Llama model talks to a `llama-server.exe` on `127.0.0.1` only, started and stopped by the engine.
 
 ---
 
@@ -138,6 +167,7 @@ Other useful sections:
 - `[apps] allow` — apps where phrases trigger automatically 350 ms after pausing (elsewhere, press `Ctrl + Space`).
 - `[apps] block` — apps with zero suggestions.
 - `[data] dir` — relocate the runtime data directory.
+- `[brain]` — the local Llama model: `enabled` (default `true`; it only does anything once the model is installed), `model`, `tau` (confidence needed before its words lead, default `0.48`), `max_phrase_words`, `threads`.
 
 *Note: The local viewer keeps the last 200 phrase requests in memory only (cleared on exit). The API key is stored in plain text in `config.toml` and never appears in logs.*
 
@@ -150,12 +180,13 @@ Other useful sections:
 |---|---|
 | `engine/` | Python engine: pipe server, ranking, phrases, learning, metrics, tray & local viewer |
 | `tip/` | C++ TSF text service & renderer (`tip/README.md` for build/test docs) |
-| `scripts/` | `install.ps1`, `uninstall.ps1`, `capture-proof.ps1`, roadmap scripts |
+| `scripts/` | `install.ps1`, `install-brain.ps1`, `uninstall.ps1`, `capture-proof.ps1`, roadmap scripts |
 | `docs/roadmap/` | Offline HTML Highway Map (`index.html`) and Task Board (`tasks.html`) |
 | `docs/phrase-lab.md` | Synthetic phrase experiments and review rules |
 
 Runtime files in `%LOCALAPPDATA%\Completionist\`:
 - `ngrams.sqlite` — optional reference bigram/trigram database
+- `runtime\llama\` and `models\` — the local Llama model, from `install-brain.ps1`
 - `personal.sqlite` — your learned word/pair counts (flushed every 10s and on exit)
 - `metrics.sqlite` & `spend.json` — usage timings and daily phrase spend
 - `engine.log` & `tip.log` — rotated logs (drop an empty `verbose` file next to `tip.log` for debug output)
@@ -171,6 +202,7 @@ Runtime files in `%LOCALAPPDATA%\Completionist\`:
 | **Keyboard missing in `Win+Space`** | Confirm Completionist is listed under Windows English language settings, or re-run `install.ps1` without `-NoKeyboard`. |
 | **No popup appears** | Check the tray icon is running and not paused (`Ctrl+Alt+P`), you aren't in a silent field/IDE/terminal, and the app was restarted after install. |
 | **Old behavior after update** | Browsers keep the old DLL loaded across background processes — use `chrome://restart` or fully close and reopen the app. |
+| **Llama model not used** | Check that `runtime\llamain\llama-server.exe` and `models\smollm2-360m.gguf` exist (re-run `install-brain.ps1`), that `[brain] enabled` is not `false`, and that you restarted the engine. `engine.log` says `local brain on` or `local brain standby`. |
 | **Phrases don't arrive** | Verify `[phrase] api_key`, check `[apps] allow` (or press `Ctrl+Space`), and note that 3 consecutive provider errors pause phrases for 30s. |
 
 **Known limitations:**

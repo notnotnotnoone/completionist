@@ -686,7 +686,7 @@ class LocalBrain:
         exe = find_llama_server(self._data_dir, self._models_dir)
         if exe is None:
             raise FileNotFoundError(
-                f"llama-server.exe not found under {self._data_dir}; run completionist-brain/package/convert_gguf.py"
+                f"llama-server.exe not found under {self._data_dir}; run scripts/install-brain.ps1"
             )
         backend = LlamaServerBackend(spec, exe, threads=self._threads)
         self._backends[slug] = backend
